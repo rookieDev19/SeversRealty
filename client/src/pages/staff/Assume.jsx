@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { BuyerStep } from './AddApplication.jsx';
+import { BuyerStep, TakePhoto } from './AddApplication.jsx';
 import { PersonInputs, PERSON_FIELDS } from '../Account.jsx';
 import { Btn, DemoBox, ErrorText, Field, ListTitle, PesoInput, Table, fullName, longDate, peso, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
 
@@ -50,6 +50,7 @@ export default function Assume() {
   const [fee, setFee] = useState('500');
   const [received, setReceived] = useState('');
   const [method, setMethod] = useState('Cash');
+  const [photo, setPhoto] = useState(null);
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
@@ -63,9 +64,11 @@ export default function Assume() {
     e.preventDefault();
     if (!await ask('Are you sure you want to submit this Assumption Form?')) return;
     try {
-      setResult(await api('/applications/assume', { method: 'POST', body: {
-        ownerId: owner._id, otpToken: buyer.otpToken, existingUserId: buyer.existingUser?._id, form,
-        transferFee: toCentavos(fee), received: toCentavos(received), paymentMethod: method } }));
+      const fd = new FormData();
+      Object.entries({ ownerId: owner._id, otpToken: buyer.otpToken, existingUserId: buyer.existingUser?._id, form: JSON.stringify(form),
+        transferFee: toCentavos(fee), received: toCentavos(received), paymentMethod: method }).forEach(([k, v]) => v != null && fd.append(k, v));
+      if (photo) fd.append('photo', photo);
+      setResult(await api('/applications/assume', { method: 'POST', form: fd }));
       setErr('');
     } catch (x) { setErr(x.message); }
   };
@@ -110,6 +113,11 @@ export default function Assume() {
         <form onSubmit={submit} className="grid gap-4">
           {buyer.existingUser ? <p><b>Assuming Buyer:</b> {buyerName} ({buyer.existingUser.email})</p>
             : <><h3 className="font-bold">ASSUMING BUYER ({buyer.email})</h3><PersonInputs v={form} set={setForm} fields={PERSON_FIELDS.filter(([k]) => k !== 'email')} /></>}
+          <div className="flex flex-wrap gap-4 items-start">
+            <Field label="Assuming buyer's photo (ID PIC):"><input type="file" accept="image/jpeg,image/png" capture="user" onChange={e => setPhoto(e.target.files[0])} /></Field>
+            <TakePhoto onPhoto={setPhoto} />
+            {photo && <img src={URL.createObjectURL(photo)} alt="Assuming buyer" className="h-24 w-24 object-cover border" />}
+          </div>
           <div className="grid md:grid-cols-3 gap-3">
             <Field label="Transfer Fee (₱):"><PesoInput required value={fee} onChange={setFee} /></Field>
             <Field label="Amount Received (₱):"><PesoInput required value={received} onChange={setReceived} /></Field>

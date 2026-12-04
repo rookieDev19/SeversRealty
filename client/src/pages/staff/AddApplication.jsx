@@ -70,7 +70,7 @@ export function BuyerStep({ onDone }) {
   );
 }
 
-function TakePhoto({ onPhoto }) {
+export function TakePhoto({ onPhoto }) {
   const video = useRef(null);
   const [stream, setStream] = useState(null);
   const [err, setErr] = useState('');

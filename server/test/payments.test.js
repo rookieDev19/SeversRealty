@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, teardown, makeUser, agentFor } from './helpers.js';
-import { makeHouse, otpToken, approvedOwner } from './fixtures.js';
+import { makeHouse, otpToken, approvedOwner, PNG } from './fixtures.js';
 import { Owner } from '../src/models.js';
 
 let liaison, accounting, manager, n = 0;
@@ -108,4 +108,13 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   const again = await liaison.post('/api/applications/assume').send({ ...body, otpToken: await otpToken(liaison, 'assume2@t.l') });
   assert.equal(again.status, 409);
   assert.equal((await pay(id, 1, INSTALLMENT)).status, 409);
+
+  // Sent as a form with the buyer's photo: saved on the new owner and served to staff.
+  const id2 = await newOwner();
+  const withPhoto = await liaison.post('/api/applications/assume').field('ownerId', id2).field('otpToken', await otpToken(liaison, 'assume3@t.l'))
+    .field('transferFee', '50000').field('received', '50000').field('form', JSON.stringify({ firstName: 'Rukia', lastName: 'Kuchiki' }))
+    .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' });
+  assert.equal(withPhoto.status, 201);
+  assert.ok(withPhoto.body.owner.photo);
+  assert.equal((await manager.get(`/api/applications/files/${withPhoto.body.owner.photo}`)).status, 200);
 });

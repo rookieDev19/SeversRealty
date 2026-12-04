@@ -120,7 +120,7 @@ export default function OwnerView({ id, onClose }) {
       {view === 'schedule' && <><Schedule o={o} />{back('history')}</>}
       {view === 'info' && <>
         <h4 className="text-center font-bold bg-gray-300 py-1 mb-3">HOME OWNER'S INFO</h4>
-        <div className="mb-3"><Photo file={o.application?.photo} alt={fullName(c)} /></div>
+        <div className="mb-3"><Photo file={o.photo ?? o.application?.photo} alt={fullName(c)} /></div>
         <div className={INFO}>
           <Fact label="Last Name:">{c.lastName}</Fact><Fact label="First Name:">{c.firstName}</Fact><Fact label="Middle Name:">{c.middleName}</Fact>
           <Fact label="Sex:">{c.sex}</Fact><Fact label="Citizenship:">{c.citizenship}</Fact><Fact label="Date of Birth:">{date(c.birthdate)}</Fact>
