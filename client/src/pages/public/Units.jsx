@@ -2,9 +2,41 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi, toQuery } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Panel, SearchBar, peso, Loading } from '../../ui.jsx';
+import { Btn, ListTitle, Loading, Panel, peso } from '../../ui.jsx';
 
 export const UNIT_TYPES = ['Single-Detached', 'Rowhouse', 'Duplex', 'Triplex'];
+
+// The deck's unit filters: PHASE, then Search By (unit name, unit type or date built), then SEARCH.
+export function UnitFilters({ phases, onSearch }) {
+  const [v, setV] = useState({ phase: '', field: '', q: '', from: '', to: '' });
+  const set = k => e => setV({ ...v, [k]: e.target.value, ...(k === 'field' && { q: '' }) });
+  const submit = e => {
+    e.preventDefault();
+    onSearch({ phase: v.phase || undefined, ...(v.field === 'dateBuilt' ? { from: v.from, to: v.to } : v.field ? { [v.field]: v.q } : {}) });
+  };
+  return (
+    <form onSubmit={submit} className="no-print flex flex-wrap items-center gap-3 my-4 font-bold [&_select]:bg-gray-300 [&_select]:text-black [&_input]:text-black">
+      <label className="flex items-center gap-2">PHASE:
+        <select value={v.phase} onChange={set('phase')}>
+          <option value="">ALL</option>{phases.map(p => <option key={p._id} value={p._id}>{p.name.toUpperCase()}</option>)}
+        </select></label>
+      <label className="flex items-center gap-2 ml-6">Search By:
+        <select value={v.field} onChange={set('field')}>
+          <option value="">ALL</option><option value="name">UNIT NAME</option><option value="type">UNIT TYPE</option><option value="dateBuilt">DATE BUILT</option>
+        </select></label>
+      {v.field === 'name' && <input aria-label="Unit name" value={v.q} onChange={set('q')} />}
+      {v.field === 'type' && (
+        <select aria-label="Unit type" value={v.q} onChange={set('q')}>
+          <option value="">ALL</option>{UNIT_TYPES.map(t => <option key={t} value={t}>{t.toUpperCase().replace('-', ' - ')}</option>)}
+        </select>)}
+      {v.field === 'dateBuilt' && <>
+        <label className="flex items-center gap-1">From: <input type="date" value={v.from} onChange={set('from')} /></label>
+        <label className="flex items-center gap-1">To: <input type="date" value={v.to} onChange={set('to')} /></label>
+      </>}
+      <Btn type="submit">Search</Btn>
+    </form>
+  );
+}
 
 // The public landing page, also the client's Home/Units.
 export default function Units() {
@@ -12,35 +44,30 @@ export default function Units() {
   const [query, setQuery] = useState({});
   const phases = useApi('/units/phases');
   const models = useApi(`/units/models${toQuery(query)}`);
-  const search = ({ field, q, from, to } = {}) => setQuery(
-    field === 'phase' ? { phase: phases.data?.phases.find(p => p.name === q)?._id }
-      : field === 'dateBuilt' ? { from, to } : field ? { [field]: q } : {});
   const base = user ? '/home-units' : '/units';
 
-  return (
-    <Panel title="Available Home Units">
-      <div className="[&_span]:text-white">
-        <SearchBar onSearch={search} fields={[
-          { value: 'phase', label: 'PHASE', kind: 'select', options: phases.data?.phases.map(p => p.name) ?? [] },
-          { value: 'name', label: 'UNIT NAME' },
-          { value: 'type', label: 'UNIT TYPE', kind: 'select', options: UNIT_TYPES },
-          { value: 'dateBuilt', label: 'DATE BUILT', kind: 'date' },
-        ]} />
-      </div>
-      <Loading state={models} />
-      {models.data && !models.data.models.length && <p className="text-center font-bold text-red-300 py-8">NO RECORDS FOUND!</p>}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {models.data?.models.map(m => (
-          <Link key={m._id} to={`${base}/${m._id}`} className="group block text-black">
+  const body = <>
+    <UnitFilters phases={phases.data?.phases ?? []} onSearch={setQuery} />
+    <Loading state={models} />
+    {models.data && !models.data.models.length && <p className="text-center font-bold text-red-300 py-8">NO RESULTS FOUND!</p>}
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {models.data?.models.map(m => (
+        <Link key={m._id} to={`${base}/${m._id}`} className="group block text-black">
+          <div className="relative">
             <img src={m.photos[0] || '/img/logo.png'} alt={`${m.name} house`} className="w-full h-48 object-cover" />
-            <div className="bg-gray-300 text-center font-bold py-1.5 border border-black">{m.name} – {m.unitType}</div>
-            <div className="bg-sev-blue text-white text-center py-1.5 flex justify-between px-3">
-              <span>starts at {peso(m.reservationFee).replace('.00', '')}</span>
-              <span className="text-xs self-center">{m.phase?.name} · {m.available} available</span>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </Panel>
+            <span className="absolute inset-0 hidden group-hover:flex group-focus:flex items-center justify-center bg-black/40 text-white text-2xl font-bold">VIEW</span>
+          </div>
+          <div className="bg-gray-300 text-center font-bold py-1.5 border border-black">{m.name} - {m.unitType}</div>
+          <div className="bg-sev-blue text-white text-center py-1.5">starts at {peso(m.reservationFee).replace('.00', '').replace('₱', 'Php')}</div>
+        </Link>
+      ))}
+    </div>
+  </>;
+  if (!user) return <Panel title="Available Home Units">{body}</Panel>;
+  return (
+    <div>
+      <ListTitle>List of Home Units</ListTitle>
+      <section className="mx-auto max-w-6xl bg-sev-navy text-white px-6 pb-6 -mt-4 pt-2">{body}</section>
+    </div>
   );
 }

@@ -69,6 +69,18 @@ test('settings: public read, accounting edits, liaison cannot', async () => {
   assert.equal((await li.put('/api/content/settings').send({ globe: 'x' })).status, 403);
 });
 
+test('system settings: only it_admin sets name, color and logo', async () => {
+  const acc = await agentFor(await makeUser('accounting'));
+  await acc.put('/api/content/settings').send({ systemName: 'Hacked' });
+  assert.notEqual((await api().get('/api/content/settings')).body.settings.systemName, 'Hacked');
+  assert.equal((await admin.put('/api/content/settings').send({ systemName: 'SEVER’S REALTY', headerColor: '#800000' })).status, 200);
+  assert.equal((await admin.put('/api/content/settings').send({ headerColor: 'red; x' })).status, 400);
+  assert.equal((await acc.post('/api/content/settings/logo').attach('logo', PNG, 'l.png')).status, 403);
+  const ok = await admin.post('/api/content/settings/logo').attach('logo', PNG, 'l.png');
+  assert.equal(ok.status, 200);
+  fs.rmSync(new URL(ok.body.settings.logo.replace('/uploads/img/', ''), IMG_DIR));
+});
+
 test('news: logged-in read, only it_admin writes', async () => {
   const created = await admin.post('/api/content/news').send({ heading: 'Celebrating 10-Years', content: 'Text', tags: 'News, Team' });
   assert.equal(created.status, 201);

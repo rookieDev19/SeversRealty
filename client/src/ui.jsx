@@ -44,6 +44,28 @@ export const Panel = ({ title, children }) => (
   </section>
 );
 
+// Label over a grey value box, as on the deck's forms and pop-ups.
+export const Fact = ({ label, children, className = '' }) => (
+  <div className={className}><div className="font-bold text-sm">{label}</div>
+    <div className="bg-gray-400/80 text-black text-center rounded-sm px-2 py-1 min-h-8 break-words">{children}</div></div>
+);
+// Buttons centered under a list, as on every deck list.
+export const Actions = ({ children }) => <div className="no-print flex flex-wrap justify-center gap-3 my-4">{children}</div>;
+
+// One photo at a time with ‹ › arrows.
+export function Carousel({ photos, alt }) {
+  const [i, setI] = useState(0);
+  const list = photos?.length ? photos : ['/img/logo.png'];
+  const go = d => setI((i + d + list.length) % list.length);
+  return (
+    <div className="flex items-center gap-1">
+      <button type="button" aria-label="Previous photo" onClick={() => go(-1)} className="text-5xl text-gray-300 px-1">‹</button>
+      <img src={list[i]} alt={`${alt} photo ${i + 1} of ${list.length}`} className="flex-1 min-w-0 h-72 object-cover" />
+      <button type="button" aria-label="Next photo" onClick={() => go(1)} className="text-5xl text-gray-300 px-1">›</button>
+    </div>
+  );
+}
+
 // ---------- search bar ----------
 // fields: [{ value, label, kind: 'text' | 'date' | 'select', options? }]
 export function SearchBar({ fields, onSearch }) {
@@ -77,7 +99,7 @@ export function SearchBar({ fields, onSearch }) {
 
 // ---------- table ----------
 // cols: [{ key, label, render?(row) }]
-export function Table({ cols, rows, onRow, empty = 'NO RECORDS FOUND!' }) {
+export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!' }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
@@ -87,7 +109,7 @@ export function Table({ cols, rows, onRow, empty = 'NO RECORDS FOUND!' }) {
         <tbody>
           {rows?.length ? rows.map((r, i) => (
             <tr key={r._id ?? i} onClick={onRow && (() => onRow(r))}
-              className={`${i % 2 ? 'bg-sev-row-alt' : 'bg-sev-row'} ${onRow ? 'cursor-pointer hover:brightness-95' : ''}`}>
+              className={`${i % 2 ? 'bg-sev-row-alt' : 'bg-sev-row'} ${onRow ? 'cursor-pointer hover:brightness-95' : ''} ${selected && selected === r._id ? '!bg-sky-200 font-bold' : ''}`}>
               {cols.map(c => <td key={c.key ?? c.label} className="px-2 py-2 text-center border border-white">{c.render ? c.render(r) : r[c.key]}</td>)}
             </tr>
           )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
@@ -104,7 +126,7 @@ export const StatusText = ({ s }) => {
 };
 
 // ---------- dialogs ----------
-export function Modal({ open, onClose, title, children, wide }) {
+export function Modal({ open, onClose, title, children, wide, dark }) {
   const ref = useRef(null);
   useEffect(() => {
     const d = ref.current;
@@ -112,14 +134,14 @@ export function Modal({ open, onClose, title, children, wide }) {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} className={`m-auto rounded p-0 ${wide ? 'w-[min(1000px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
-      {open && <div className="p-5">
-        <div className="flex justify-between items-start mb-3">
-          <h3 className="text-lg font-bold uppercase">{title}</h3>
-          <button type="button" aria-label="Close" onClick={onClose} className="no-print text-xl font-bold px-2">✕</button>
+    <dialog ref={ref} onClose={onClose} className={`m-auto rounded p-0 max-h-[92vh] ${wide ? 'w-[min(1000px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+      {open && <>
+        <div className="sticky top-0 z-10 flex items-center bg-sev-table text-white">
+          <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>
+          <button type="button" aria-label="Close" onClick={onClose} className="no-print text-xl font-bold px-3">✕</button>
         </div>
-        {children}
-      </div>}
+        <div className={`p-5 ${dark ? 'bg-sev-navy text-white' : 'bg-gray-200'}`}>{children}</div>
+      </>}
     </dialog>
   );
 }

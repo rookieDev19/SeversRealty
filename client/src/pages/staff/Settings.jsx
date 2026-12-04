@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api, toQuery, useApi } from '../../api.js';
 import { ROLE_NAMES } from '../../auth.jsx';
-import Account, { PersonInputs } from '../Account.jsx';
-import { Btn, DemoBox, ErrorText, Field, ListTitle, Loading, Modal, StatusText, Table, Tabs, date, fullName, useConfirm } from '../../ui.jsx';
+import { PersonInputs } from '../Account.jsx';
+import { Actions, Btn, DemoBox, ErrorText, Field, ListTitle, Loading, Modal, StatusText, Table, date, fullName, useConfirm } from '../../ui.jsx';
 
 const EMPLOYEE_ROLES = ['admin_manager', 'liaison', 'accounting', 'it_admin'];
 
@@ -20,7 +20,7 @@ function UserForm({ user, onClose }) {
     } catch (x) { setErr(x.message); }
   };
   return (
-    <Modal open wide onClose={() => onClose(!!demo)} title={user ? "Edit User's Information" : 'Add Employee'}>
+    <Modal open wide onClose={() => onClose(!!demo)} title="User's Personal Information">
       {demo ? <><p>The employee account was created. Their temporary password was sent by email.</p><DemoBox text={demo} /><Btn onClick={() => onClose(true)}>OK</Btn></> : (
         <form onSubmit={save} className="grid gap-3">
           <PersonInputs v={v} set={setV} />
@@ -57,42 +57,43 @@ function Deactivate({ user, onClose }) {
   );
 }
 
-function Users() {
+export function Users() {
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const state = useApi(`/users${toQuery({ q: query })}`);
+  const [sel, setSel] = useState(null);
   const [form, setForm] = useState(undefined); // undefined = closed, null = add, user = edit
   const [deact, setDeact] = useState(null);
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
   const reactivate = async u => {
     if (!await ask('Are you sure you want to reactivate this user?')) return;
-    try { await api(`/users/${u._id}/reactivate`, { method: 'PATCH' }); state.reload(); } catch (x) { setErr(x.message); }
+    try { await api(`/users/${u._id}/reactivate`, { method: 'PATCH' }); setSel(null); state.reload(); } catch (x) { setErr(x.message); }
   };
-  const done = saved => { setForm(undefined); setDeact(null); if (saved) state.reload(); };
+  const done = saved => { setForm(undefined); setDeact(null); if (saved) { setSel(null); state.reload(); } };
   return (
     <div>
       <ListTitle>List of All Users</ListTitle>
-      <div className="flex justify-between flex-wrap gap-2 my-3">
-        <form onSubmit={e => { e.preventDefault(); setQuery(q); }} className="flex gap-2">
-          <input aria-label="Search users" placeholder="User ID, name, email or type" value={q} onChange={e => setQ(e.target.value)} />
-          <Btn type="submit">Search</Btn>
-        </form>
-        <Btn color="green" onClick={() => setForm(null)}>Add Employee</Btn>
-      </div>
+      <form onSubmit={e => { e.preventDefault(); setQuery(q); }} className="flex gap-3 items-center my-3">
+        <span className="font-bold">Search:</span>
+        <input aria-label="Search users" placeholder="User ID, name, email or type" value={q} onChange={e => setQ(e.target.value)} />
+        <Btn type="submit">Search</Btn>
+      </form>
       <ErrorText>{err}</ErrorText>
       <Loading state={state} />
-      <Table rows={state.data?.users} cols={[
+      <Table rows={state.data?.users} selected={sel?._id} onRow={setSel} cols={[
         { key: 'userId', label: 'User ID' }, { key: 'n', label: 'Full Name', render: u => fullName(u) },
         { key: 't', label: 'User Type', render: u => ROLE_NAMES[u.role] }, { key: 'c', label: 'Date Created', render: u => date(u.createdAt) },
         { key: 's', label: 'Status', render: u => <StatusText s={u.status === 'active' ? 'Active' : 'Inactive'} /> },
         { key: 'd', label: 'Date of Deactivation', render: u => date(u.deactivatedAt) }, { key: 'deactivationReason', label: 'Reason' },
-        { key: 'a', label: 'Action', render: u => (
-          <div className="flex gap-1 justify-center">
-            <Btn onClick={() => setForm(u)}>Edit</Btn>
-            {u.status === 'active' ? <Btn color="red" onClick={() => setDeact(u)}>Deactivate</Btn> : <Btn color="green" onClick={() => reactivate(u)}>Reactivate</Btn>}
-          </div>) },
       ]} />
+      <Actions>
+        <Btn onClick={() => setForm(null)}>Add Employee</Btn>
+        <Btn disabled={!sel} onClick={() => setForm(sel)}>Edit</Btn>
+        {sel?.status === 'inactive' ? <Btn onClick={() => reactivate(sel)}>Reactivate</Btn>
+          : <Btn color="red" disabled={!sel} onClick={() => setDeact(sel)}>Deactivate</Btn>}
+      </Actions>
+      {!sel && <p className="text-center text-sm">Click a user row to select it.</p>}
       {form !== undefined && <UserForm user={form} onClose={done} />}
       {deact && <Deactivate user={deact} onClose={done} />}
       {confirmEl}
@@ -100,12 +101,52 @@ function Users() {
   );
 }
 
-export default function Settings() {
-  const [tab, setTab] = useState('System Settings');
+const TILES = [['logo', 'System Logo', 'Upload or change the system logo'], ['systemName', 'System Name', 'Change the name in the header'],
+  ['headerColor', 'System Header Color', 'Change the header color'], ['guide', 'Application Guide', 'Edit the public application guide']];
+
+// IT Admin's System Settings: four tiles, each opening a small pop-up.
+export function SystemSettings() {
+  const state = useApi('/content/settings');
+  const s = state.data?.settings ?? {};
+  const [open, setOpen] = useState(null);
+  const [v, setV] = useState('');
+  const [file, setFile] = useState(null);
+  const [err, setErr] = useState('');
+  const [confirmEl, ask] = useConfirm();
+  const start = k => { setOpen(k); setErr(''); setFile(null); setV(s[k] ?? (k === 'headerColor' ? '#800000' : '')); };
+  const save = async e => {
+    e.preventDefault();
+    if (!await ask('Are you sure you want to save this changes?')) return;
+    try {
+      if (open === 'logo') { const fd = new FormData(); fd.append('logo', file); await api('/content/settings/logo', { method: 'POST', form: fd }); }
+      else await api('/content/settings', { method: 'PUT', body: { [open]: v } });
+      window.location.reload(); // the header reads these once per page load
+    } catch (x) { setErr(x.message); }
+  };
+  const tile = TILES.find(t => t[0] === open);
   return (
-    <div>
-      <Tabs tabs={['System Settings', 'My Account']} active={tab} onChange={setTab} />
-      {tab === 'My Account' ? <Account /> : <Users />}
-    </div>
+    <section className="mx-auto max-w-5xl bg-sev-navy text-white pb-8">
+      <ListTitle>System Settings</ListTitle>
+      <div className="grid sm:grid-cols-2 gap-6 px-8">
+        {TILES.map(([k, title, hint]) => (
+          <button key={k} type="button" onClick={() => start(k)} className="bg-gray-200 text-black rounded p-6 text-center hover:brightness-95">
+            <div className="text-xl font-bold">{title.toUpperCase()}</div><div className="text-sm">{hint}</div>
+          </button>))}
+      </div>
+      <Modal open={!!open} onClose={() => setOpen(null)} title={tile?.[1]}>
+        <form onSubmit={save} className="grid gap-3">
+          {open === 'logo' && <>
+            <img src={file ? URL.createObjectURL(file) : s.logo || '/img/logo.png'} alt="Logo preview" className="h-32 mx-auto object-contain" />
+            <input type="file" required accept="image/jpeg,image/png" onChange={e => setFile(e.target.files[0])} />
+          </>}
+          {open === 'systemName' && <Field label="System Name:"><input required value={v} onChange={e => setV(e.target.value)} /></Field>}
+          {open === 'headerColor' && <Field label="Header Color:"><input type="color" value={v} onChange={e => setV(e.target.value)} className="h-12 w-24" /></Field>}
+          {open === 'guide' && <Field label="Application Guide (leave empty for the default guide):"><textarea rows={10} value={v} onChange={e => setV(e.target.value)} /></Field>}
+          <ErrorText>{err}</ErrorText>
+          <div className="flex justify-center gap-3"><Btn type="submit">Save</Btn><Btn color="grey" onClick={() => setOpen(null)}>Cancel</Btn></div>
+        </form>
+      </Modal>
+      {confirmEl}
+    </section>
   );
 }

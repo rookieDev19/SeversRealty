@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, toQuery, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Btn, ErrorText, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, Table, Tabs,
+import { Actions, Btn, ErrorText, Fact, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, Table,
   date, fullName, peso, stamp, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
 
 const isLate = i => new Date(new Date(i.dueDate).toDateString()) < new Date(new Date().toDateString());
@@ -63,7 +63,6 @@ export function Dues() {
       <div className="print-only text-center font-bold">LIST OF PAYMENT DUES – up to {month} · PREPARED BY: {fullName(user)} · {stamp()}</div>
       <div className="no-print flex gap-3 items-end my-3">
         <Field label="Due up to month:"><input type="month" value={month} onChange={e => setMonth(e.target.value)} /></Field>
-        <Btn color="grey" onClick={() => window.print()}>Print</Btn>
       </div>
       <Loading state={state} />
       <Table rows={state.data?.dues.map(d => ({ ...d, _id: `${d.owner}-${d.no}` }))} cols={[
@@ -74,6 +73,7 @@ export function Dues() {
         ...(user.role === 'accounting' ? [{ key: 'pay', label: 'Action', render: d => <Btn className="no-print" onClick={() => setPaying(d.owner)}>Pay</Btn> }] : []),
       ]} />
       <p className="text-right font-bold mt-2">TOTAL: {peso(total)}</p>
+      <Actions><Btn onClick={() => window.print()}>Print</Btn></Actions>
       {paying && <PayMonthly ownerId={paying} onClose={() => { setPaying(null); state.reload(); }} />}
     </div>
   );
@@ -81,7 +81,7 @@ export function Dues() {
 
 export function Records() {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const [open, setOpen] = useState(null);
   const [query, setQuery] = useState({});
   const state = useApi(`/payments${toQuery(query)}`);
   const search = ({ field, q, from, to } = {}) => setQuery(field === 'date' ? { from, to } : field ? { q } : {});
@@ -89,12 +89,9 @@ export function Records() {
     <div>
       <ListTitle>List of Payments Record</ListTitle>
       <div className="print-only text-center font-bold">PAYMENT RECORDS · PREPARED BY: {fullName(user)} · {stamp()}</div>
-      <div className="flex justify-between items-center flex-wrap">
-        <SearchBar onSearch={search} fields={[{ value: 'date', label: 'DATE OF PAYMENT', kind: 'date' }, { value: 'q', label: 'TRANSACTION ID / OWNER / NAME' }]} />
-        <Btn color="grey" className="no-print" onClick={() => window.print()}>Print</Btn>
-      </div>
+      <SearchBar onSearch={search} fields={[{ value: 'date', label: 'DATE OF PAYMENT', kind: 'date' }, { value: 'q', label: 'TRANSACTION ID / OWNER / NAME' }]} />
       <Loading state={state} />
-      <Table rows={state.data?.payments} onRow={p => navigate(`/receipt/${p.trxId}`)} cols={[
+      <Table rows={state.data?.payments} onRow={setOpen} cols={[
         { key: 'trxId', label: 'Transaction ID No.' }, { key: 'n', label: 'Owner Name', render: p => fullName(p.client) },
         { key: 'u', label: 'Unit Name', render: p => unitLabel(p.owner?.house) },
         // Reservation and transfer fees have no frequency; name the fee instead.
@@ -105,16 +102,29 @@ export function Records() {
         { key: 'd', label: 'Date of Payment', render: p => date(p.createdAt) },
       ]} />
       <p className="text-right font-bold mt-2">TOTAL: {peso(state.data?.total)}</p>
+      <Actions><Btn onClick={() => window.print()}>Print</Btn></Actions>
+      {open && <TransactionDetails p={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-export default function Payments() {
-  const [tab, setTab] = useState('Payment Dues');
+// Row click on a record: this payment, then every payment of the same home owner.
+function TransactionDetails({ p, onClose }) {
+  const navigate = useNavigate();
+  const owner = useApi(p.owner?._id ? `/owners/${p.owner._id}` : null);
+  const history = p.owner?._id ? owner.data?.payments : [p];
   return (
-    <div>
-      <Tabs tabs={['Payment Dues', 'Payment Records']} active={tab} onChange={setTab} />
-      {tab === 'Payment Dues' ? <Dues /> : <Records />}
-    </div>
+    <Modal open wide onClose={onClose} title="Transaction Details">
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        <Fact label="Transaction ID:">{p.trxId}</Fact><Fact label="Date of Payment:">{date(p.createdAt)}</Fact><Fact label="Due Date:">{date(p.dueDate)}</Fact>
+      </div>
+      <h4 className="text-center font-bold mb-2">PAYMENT HISTORY</h4>
+      <Table rows={history} onRow={x => navigate(`/receipt/${x.trxId}`)} cols={[
+        { key: 'receiptNo', label: 'OR Number' }, { key: 'trxId', label: 'Transaction ID No.' }, { key: 'type', label: 'Payment Type' },
+        { key: 'a', label: 'Amount', render: x => peso(x.amount + x.penalty) }, { key: 'd', label: 'Date of Payment', render: x => date(x.createdAt) },
+      ]} />
+      <p className="text-center text-sm mt-1">Click a payment to open its official receipt.</p>
+      <Actions><Btn onClick={onClose}>Close</Btn></Actions>
+    </Modal>
   );
 }

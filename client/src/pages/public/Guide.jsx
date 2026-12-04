@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom';
+import { useApi } from '../../api.js';
 import { Panel } from '../../ui.jsx';
 
 export default function Guide() {
+  const guide = useApi('/content/settings').data?.settings?.guide;
+  // IT Admin can replace the guide text in System Settings; the deck's guide is the default.
+  if (guide) return <Panel title="Application Guide"><p className="py-4 text-lg whitespace-pre-wrap">{guide}</p></Panel>;
   return (
     <Panel title="Application Guide">
       <div className="grid md:grid-cols-2 gap-10 py-4 text-lg">

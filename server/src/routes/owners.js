@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Owner, User, UnitModel, House, Payment } from '../models.js';
 import { requireRole, httpError, ownRows } from '../auth.js';
-import { escapeRegex } from './users.js';
+import { escapeRegex, dateRange } from './users.js';
 
 const POP = [{ path: 'client', select: '-passwordHash' },
   { path: 'house', populate: { path: 'model', populate: { path: 'phase' } } },
@@ -21,7 +21,7 @@ export const ownersRouter = Router();
 const staff = requireRole('it_admin', 'admin_manager', 'liaison', 'accounting', 'client');
 
 ownersRouter.get('/', staff, async (req, res) => {
-  const { field, q } = req.query;
+  const { field, q, from, to } = req.query;
   const filter = ownRows(req);
   if (q) {
     const rx = new RegExp(escapeRegex(q), 'i');
@@ -33,7 +33,9 @@ ownersRouter.get('/', staff, async (req, res) => {
     }
     if (field === 'frequency') filter.frequency = rx;
     if (field === 'accountState') filter.accountState = new RegExp(`^${escapeRegex(q)}$`, 'i');
+    if (field === 'ownershipType') filter.ownershipType = new RegExp(`^${escapeRegex(q)}$`, 'i');
   }
+  if (field === 'purchaseDate' && (from || to)) filter.purchaseDate = dateRange(from, to);
   if (req.user.role === 'client') filter.accountState = 'Active';
   const owners = await Owner.find(filter).populate(POP).sort({ ownerId: 1 });
   res.json({ owners: owners.map(summary) });

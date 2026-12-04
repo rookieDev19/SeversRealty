@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import ApplicationView from './ApplicationView.jsx';
 import { api, toQuery, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { UNIT_TYPES } from '../public/Units.jsx';
-import { Btn, ErrorText, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, StatusText, Table,
+import { Actions, Btn, ErrorText, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, StatusText, Table,
   fullName, longDate, peso, stamp, toCentavos, useConfirm } from '../../ui.jsx';
 
 export const STATUSES = ['Pending', 'For Payment', 'Approved', 'Cancelled'];
@@ -55,34 +56,37 @@ export default function Applications() {
   const navigate = useNavigate();
   const [query, setQuery] = useState({});
   const state = useApi(`/applications${toQuery(query)}`);
+  const [sel, setSel] = useState(null);
+  const [open, setOpen] = useState(null);
   const [paying, setPaying] = useState(null);
-  const cols = user.role === 'accounting'
-    ? [...appCols, { key: 'pay', label: 'Action', render: a => a.status === 'For Payment'
-      ? <Btn onClick={e => { e.stopPropagation(); setPaying(a); }}>Pay</Btn> : null }]
-    : appCols;
+  const [adding, setAdding] = useState(false);
   return (
     <div>
       <ListTitle>List of Applications</ListTitle>
       <div className="print-only text-center font-bold">SEVER'S REALTY – LIST OF APPLICATIONS – {stamp()}</div>
-      <div className="flex flex-wrap justify-between items-center">
-        <SearchBar onSearch={setQuery} fields={[
-          { value: 'appId', label: 'APPLICATION ID NO.' }, { value: 'applicationDate', label: 'APPLICATION DATE', kind: 'date' },
-          { value: 'applicant', label: 'APPLICANT' }, { value: 'unitName', label: 'UNIT NAME' },
-          { value: 'unitType', label: 'UNIT TYPE', kind: 'select', options: UNIT_TYPES },
-          { value: 'status', label: 'STATUS', kind: 'select', options: STATUSES }, { value: 'paymentDate', label: 'DATE OF PAYMENT', kind: 'date' },
-        ]} />
-        <div className="no-print flex gap-2">
-          {user.role === 'liaison' && <>
-            <Link to="/applications-new"><Btn color="green">Add</Btn></Link>
-            <Link to="/assume"><Btn color="navy">Assume</Btn></Link>
-          </>}
-          <Btn color="grey" onClick={() => window.print()}>Print</Btn>
-        </div>
-      </div>
+      <SearchBar onSearch={setQuery} fields={[
+        { value: 'appId', label: 'APPLICATION ID NO.' }, { value: 'applicationDate', label: 'APPLICATION DATE', kind: 'date' },
+        { value: 'applicant', label: 'APPLICANT' }, { value: 'unitName', label: 'UNIT NAME' },
+        { value: 'unitType', label: 'UNIT TYPE', kind: 'select', options: UNIT_TYPES },
+        { value: 'status', label: 'STATUS', kind: 'select', options: STATUSES }, { value: 'paymentDate', label: 'DATE OF PAYMENT', kind: 'date' },
+      ]} />
       <Loading state={state} />
-      <Table cols={cols} rows={state.data?.applications} onRow={a => navigate(`/applications/${a._id}`)} />
-      {user.role === 'accounting' && <p className="text-sm mt-2">Applications with status <b>For Payment</b> are waiting for the reservation fee.</p>}
-      {paying && <PayReservation app={paying} onClose={() => { setPaying(null); state.reload(); }} />}
+      <Table cols={appCols} rows={state.data?.applications} selected={sel?._id} onRow={a => { setSel(a); setOpen(a._id); }} />
+      <Actions>
+        {user.role === 'liaison' && <Btn onClick={() => setAdding(true)}>Add</Btn>}
+        {user.role === 'accounting' && <Btn disabled={sel?.status !== 'For Payment'} onClick={() => setPaying(sel)}>Pay</Btn>}
+        <Btn onClick={() => window.print()}>Print</Btn>
+      </Actions>
+      {user.role === 'accounting' && <p className="no-print text-center text-sm">Select an application with status <b>For Payment</b>, then click PAY.</p>}
+      {open && <ApplicationView id={open} onClose={() => { setOpen(null); state.reload(); }} />}
+      {paying && <PayReservation app={paying} onClose={() => { setPaying(null); setSel(null); state.reload(); }} />}
+      <Modal open={adding} onClose={() => setAdding(false)} title="Sever's says">
+        <div className="flex justify-center gap-3">
+          <Btn onClick={() => navigate('/applications-new')}>New</Btn>
+          <Btn onClick={() => navigate('/assume')}>Assume</Btn>
+          <Btn onClick={() => setAdding(false)}>Close</Btn>
+        </div>
+      </Modal>
     </div>
   );
 }

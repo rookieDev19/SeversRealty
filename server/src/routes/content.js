@@ -6,14 +6,23 @@ import { pick } from './users.js';
 
 export const contentRouter = Router();
 const SETTINGS = ['globe', 'tnt', 'tm', 'email', 'social', 'about'];
+const SYSTEM = ['systemName', 'headerColor', 'guide']; // IT Admin's System Settings only
 
 contentRouter.get('/settings', async (req, res) => {
   res.json({ settings: await Settings.findById('site') ?? {} });
 });
 
+const saveSettings = async (res, update) => {
+  res.json({ settings: await Settings.findByIdAndUpdate('site', update, { upsert: true, new: true, runValidators: true }) });
+};
+
 contentRouter.put('/settings', requireRole('it_admin', 'accounting'), async (req, res) => {
-  const settings = await Settings.findByIdAndUpdate('site', pick(req.body, SETTINGS), { upsert: true, new: true, runValidators: true });
-  res.json({ settings });
+  await saveSettings(res, pick(req.body, req.user.role === 'it_admin' ? [...SETTINGS, ...SYSTEM] : SETTINGS));
+});
+
+contentRouter.post('/settings/logo', requireRole('it_admin'), images.single('logo'), verifyMagic, async (req, res) => {
+  if (!req.file) throw httpError(400, 'Choose an image file.');
+  await saveSettings(res, { logo: `/uploads/img/${req.file.filename}` });
 });
 
 contentRouter.get('/news', requireRole(), async (req, res) => {

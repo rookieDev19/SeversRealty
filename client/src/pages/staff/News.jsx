@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Btn, ErrorText, Field, ListTitle, Loading, Modal, useConfirm } from '../../ui.jsx';
+import { Actions, Btn, ErrorText, Field, ListTitle, Loading, Modal, useConfirm } from '../../ui.jsx';
 
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
@@ -40,29 +40,43 @@ export default function News() {
   const state = useApi('/content/news');
   const [editing, setEditing] = useState(undefined); // undefined = closed, null = new, object = edit
   const [err, setErr] = useState('');
+  const [i, setI] = useState(0);
   const [confirmEl, ask] = useConfirm();
-  const remove = async n => {
+  const list = state.data?.news ?? [];
+  const n = list[Math.min(i, list.length - 1)];
+  const remove = async () => {
     if (!await ask('Are you sure you want to delete this news/announcement?')) return;
-    try { await api(`/content/news/${n._id}`, { method: 'DELETE' }); state.reload(); } catch (x) { setErr(x.message); }
+    try { await api(`/content/news/${n._id}`, { method: 'DELETE' }); setI(0); state.reload(); } catch (x) { setErr(x.message); }
   };
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <ListTitle>News &amp; Announcements</ListTitle>
-      {canEdit && <Btn color="green" onClick={() => setEditing(null)}>Create</Btn>}
       <ErrorText>{err}</ErrorText>
       <Loading state={state} />
-      {state.data?.news.map(n => (
-        <article key={n._id} className="border-b py-5 grid md:grid-cols-[220px_1fr] gap-4">
-          {n.image ? <img src={n.image} alt="" className="w-full h-36 object-cover" /> : <div />}
+      {/* One post at a time, as in the deck; arrows page through newest to oldest. */}
+      {n && (
+        <article className="bg-gray-300 p-5 grid md:grid-cols-[minmax(0,2fr)_3fr] gap-6">
           <div>
-            <p className="text-sm text-gray-600 uppercase">{DAY.format(new Date(n.createdAt))} | {n.tags}</p>
-            <h3 className="text-xl font-bold my-1">{n.heading}</h3>
-            <p className="whitespace-pre-wrap">{n.content}</p>
-            {canEdit && <div className="flex gap-2 mt-2"><Btn onClick={() => setEditing(n)}>Edit</Btn><Btn color="red" onClick={() => remove(n)}>Delete</Btn></div>}
+            <p className="text-lg uppercase">{DAY.format(new Date(n.createdAt))} | <span className="text-sev-blue underline">{n.tags}</span></p>
+            {n.image && <img src={n.image} alt="" className="w-full h-56 object-cover my-3" />}
+            <div className="flex gap-4 text-4xl text-sev-navy font-bold">
+              <button type="button" aria-label="Newer post" disabled={i === 0} onClick={() => setI(i - 1)} className="disabled:opacity-30">&larr;</button>
+              <button type="button" aria-label="Older post" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} className="disabled:opacity-30">&rarr;</button>
+              <span className="text-sm self-center">{i + 1} of {list.length}</span>
+            </div>
+          </div>
+          <div>
+            <h3 className="font-bold">{n.heading}</h3>
+            <p className="whitespace-pre-wrap text-sm">{n.content}</p>
           </div>
         </article>
-      ))}
-      {state.data && !state.data.news.length && <p className="font-bold text-center py-8">No news or announcements yet.</p>}
+      )}
+      {state.data && !list.length && <p className="font-bold text-center py-8">No news or announcements yet.</p>}
+      {canEdit && <Actions>
+        <Btn onClick={() => setEditing(null)}>Create</Btn>
+        <Btn disabled={!n} onClick={() => setEditing(n)}>Edit</Btn>
+        <Btn color="red" disabled={!n} onClick={remove}>Delete</Btn>
+      </Actions>}
       {editing !== undefined && <NewsForm item={editing} onClose={saved => { setEditing(undefined); if (saved) state.reload(); }} />}
       {confirmEl}
     </div>

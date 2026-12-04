@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth, ROLE_NAMES } from '../auth.jsx';
-import { Btn, ErrorText, Field, Info, ListTitle, ageOf, date, fullName, useConfirm } from '../ui.jsx';
+import { Actions, Btn, ErrorText, Fact, Field, Modal, ageOf, date, useConfirm } from '../ui.jsx';
 
 export const PERSON_FIELDS = [
   ['firstName', 'First Name:'], ['middleName', 'Middle Name:'], ['lastName', 'Last Name:'],
@@ -29,23 +29,37 @@ export function PersonInputs({ v, set, fields = PERSON_FIELDS }) {
   );
 }
 
-export function PersonInfo({ p }) {
+const EMPTY_PW = { oldPassword: '', newPassword: '', confirm: '' };
+
+function ChangePassword({ onClose }) {
+  const { user, setUser } = useAuth();
+  const [pw, setPw] = useState(EMPTY_PW);
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
+  const [confirmEl, ask] = useConfirm();
+  const save = async e => {
+    e.preventDefault();
+    if (pw.newPassword !== pw.confirm) return setErr('New password and confirm password do not match.');
+    if (!await ask('Are you sure you want to save this changes?')) return;
+    try {
+      await api('/users/me/password', { method: 'PUT', body: pw });
+      setUser({ ...user, mustChangePassword: false });
+      onClose('Password changed.');
+    } catch (x) { setErr(x.message); }
+  };
   return (
-    <div className="grid md:grid-cols-2 gap-x-8">
-      <Info label="Name:">{fullName(p)}</Info>
-      <Info label="User ID #:">{p.userId}</Info>
-      <Info label="Birthdate:">{date(p.birthdate)}</Info>
-      <Info label="Age:">{ageOf(p.birthdate)}</Info>
-      <Info label="Sex:">{p.sex}</Info>
-      <Info label="Status:">{p.maritalStatus}</Info>
-      <Info label="Citizenship:">{p.citizenship}</Info>
-      <Info label="Email:">{p.email}</Info>
-      <Info label="Phone #1:">{p.phone1}</Info>
-      <Info label="Phone #2:">{p.phone2}</Info>
-      <Info label="Current Address:">{p.currentAddress}</Info>
-      <Info label="Permanent Address:">{p.permanentAddress}</Info>
-      {p.role && <Info label="User Type:">{ROLE_NAMES[p.role]}</Info>}
-    </div>
+    <Modal open onClose={() => onClose()} title="Change Password">
+      <form onSubmit={save} className="grid gap-3">
+        {[['oldPassword', 'Old Password:'], ['newPassword', 'New Password:'], ['confirm', 'Confirm Password:']].map(([k, l]) => (
+          <Field key={k} label={l}><input type={show ? 'text' : 'password'} required minLength={k === 'oldPassword' ? 1 : 8}
+            value={pw[k]} onChange={e => setPw({ ...pw, [k]: e.target.value })} /></Field>
+        ))}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show passwords</label>
+        <ErrorText>{err}</ErrorText>
+        <div className="flex justify-center gap-3"><Btn type="submit">Save</Btn><Btn color="grey" onClick={() => onClose()}>Cancel</Btn></div>
+      </form>
+      {confirmEl}
+    </Modal>
   );
 }
 
@@ -54,7 +68,7 @@ export default function Account() {
   const [params] = useSearchParams();
   const [edit, setEdit] = useState(false);
   const [v, setV] = useState(user);
-  const [pw, setPw] = useState(params.get('change') ? { oldPassword: '', newPassword: '', confirm: '' } : null);
+  const [pw, setPw] = useState(!!params.get('change'));
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
   const [confirmEl, ask] = useConfirm();
@@ -64,45 +78,38 @@ export default function Account() {
     if (!await ask('Are you sure you want to save this changes?')) return;
     try { setUser((await api('/users/me', { method: 'PUT', body: v })).user); setEdit(false); setErr(''); setMsg('Saved.'); } catch (x) { setErr(x.message); }
   };
-  const changePw = async e => {
-    e.preventDefault();
-    if (pw.newPassword !== pw.confirm) return setErr('New password and confirm password do not match.');
-    if (!await ask('Are you sure you want to change your password?')) return;
-    try {
-      await api('/users/me/password', { method: 'PUT', body: pw });
-      setUser({ ...user, mustChangePassword: false });
-      setPw(null); setErr(''); setMsg('Password changed.');
-    } catch (x) { setErr(x.message); }
-  };
+  const u = user;
 
   return (
     <div className="max-w-5xl mx-auto">
-      <ListTitle>My Account</ListTitle>
-      <ErrorText>{err}</ErrorText>
-      {msg && <p className="text-green-700 font-semibold">{msg}</p>}
-      {edit ? (
-        <form onSubmit={save} className="grid gap-4">
-          <PersonInputs v={v} set={setV} />
-          <div className="flex gap-2"><Btn type="submit">Save</Btn><Btn color="grey" onClick={() => { setEdit(false); setV(user); }}>Cancel</Btn></div>
-        </form>
-      ) : (
-        <>
-          <PersonInfo p={user} />
-          <div className="flex gap-2 mt-4">
-            <Btn onClick={() => { setEdit(true); setMsg(''); }}>Edit</Btn>
-            {!pw && <Btn color="navy" onClick={() => setPw({ oldPassword: '', newPassword: '', confirm: '' })}>Change Password</Btn>}
+      <section className="bg-sev-navy text-white p-5 [&_.font-bold]:text-white">
+        <h2 className="mx-auto -mt-5 mb-4 w-fit bg-sev-orange font-bold text-xl uppercase px-10 py-1.5">My Account</h2>
+        {edit ? (
+          <form id="account-form" onSubmit={save} className="bg-white text-black p-4 rounded [&_.font-bold]:!text-black"><PersonInputs v={v} set={setV} /></form>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <Fact label="First Name:">{u.firstName}</Fact><Fact label="Middle Name:">{u.middleName}</Fact>
+            <Fact label="Last Name:">{u.lastName}</Fact><Fact label="Birthdate:">{date(u.birthdate)}</Fact>
+            <Fact label="Age:">{ageOf(u.birthdate)}</Fact><Fact label="Sex:">{u.sex}</Fact>
+            <Fact label="Status:">{u.maritalStatus}</Fact><Fact label="Email:">{u.email}</Fact>
+            <Fact label="User ID #:">{u.userId}</Fact><Fact label="Username:">{u.email}</Fact>
+            <Fact label="User Type:">{ROLE_NAMES[u.role]?.toUpperCase()}</Fact><Fact label="Phone No.:">{u.phone1}</Fact>
+            <div><div className="font-bold text-sm">Password:</div>
+              <div className="flex gap-2"><span className="flex-1 bg-gray-400/80 text-black rounded-sm px-2 py-1">••••••••</span>
+                <Btn onClick={() => { setPw(true); setMsg(''); }}>Change</Btn></div></div>
+            <Fact label="Address:" className="md:col-span-3">{u.currentAddress}</Fact>
           </div>
-        </>
-      )}
-      {pw && (
-        <form onSubmit={changePw} className="grid gap-3 max-w-sm mt-6 border p-4 rounded">
-          <h3 className="font-bold">CHANGE PASSWORD</h3>
-          {[['oldPassword', 'Old Password:'], ['newPassword', 'New Password:'], ['confirm', 'Confirm Password:']].map(([k, l]) => (
-            <Field key={k} label={l}><input type="password" required minLength={k === 'oldPassword' ? 1 : 8} value={pw[k]} onChange={e => setPw({ ...pw, [k]: e.target.value })} /></Field>
-          ))}
-          <div className="flex gap-2"><Btn type="submit">Confirm</Btn><Btn color="grey" onClick={() => setPw(null)}>Cancel</Btn></div>
-        </form>
-      )}
+        )}
+      </section>
+      <ErrorText>{err}</ErrorText>
+      {msg && <p className="text-green-700 font-semibold text-center mt-2">{msg}</p>}
+      <Actions>
+        {edit ? <>
+          <Btn type="submit" form="account-form">Save</Btn>
+          <Btn color="grey" onClick={() => { setEdit(false); setV(user); setErr(''); }}>Cancel</Btn>
+        </> : <Btn onClick={() => { setEdit(true); setMsg(''); }}>Edit</Btn>}
+      </Actions>
+      {pw && <ChangePassword onClose={m => { setPw(false); if (m) setMsg(m); }} />}
       {confirmEl}
     </div>
   );

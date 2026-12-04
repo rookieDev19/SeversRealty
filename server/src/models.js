@@ -163,6 +163,8 @@ export const Settings = model('Settings', new Schema({
   globe: String, tnt: String, tm: String, email: String,
   social: [String],
   about: String,
+  systemName: String, guide: String, logo: String,
+  headerColor: { type: String, match: /^#[0-9a-f]{6}$/i },
 }));
 
 export const Otp = model('Otp', new Schema({

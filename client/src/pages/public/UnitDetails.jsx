@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Btn, ErrorText, Info, Loading, Panel, date, peso, useConfirm } from '../../ui.jsx';
+import { Btn, Carousel, ErrorText, Fact, Loading, Modal, ageOf, date, peso, useConfirm } from '../../ui.jsx';
 
 const TILE = { available: 'bg-green-600', reserved: 'bg-yellow-500', sold: 'bg-red-700' };
+export const monthlyOf = m => Math.floor((m.price - m.reservationFee) / (m.yearsToPay * 12));
 
 // House map: one tile per house; only available tiles are clickable when onPick is given.
 export function HouseGrid({ houses, onPick, picked }) {
@@ -21,31 +22,59 @@ export function HouseGrid({ houses, onPick, picked }) {
   );
 }
 
-export function UnitFacts({ m }) {
-  const monthly = Math.floor((m.price - m.reservationFee) / (m.yearsToPay * 12));
+// The deck's unit facts: label over a grey box, two per row.
+export function UnitFacts({ m, house }) {
   return (
-    <div className="grid md:grid-cols-2 gap-x-8">
-      <div>
-        <Info label="UNIT ID:">{m.homeId}</Info>
-        <Info label="UNIT NAME:">{m.name}</Info>
-        <Info label="Unit Type:">{m.unitType}</Info>
-        <Info label="TOTAL AREA:">{m.lotArea} SQM (floor {m.floorArea} SQM)</Info>
-        <Info label="Bedrooms:">{m.bedrooms}</Info>
-        <Info label="Bathrooms:">{m.bathrooms}</Info>
-        <Info label="No. of Storey:">{m.storeys}</Info>
-        <Info label="Location:">{m.location}</Info>
-        <Info label="Date Built:">{date(m.dateBuilt)}</Info>
-      </div>
-      <div>
-        <Info label="PHASE LOCATION:">{m.phase?.name}</Info>
-        <Info label="TOTAL PRICE:">{peso(m.price)}</Info>
-        <Info label="Reservation Fee:">{peso(m.reservationFee)}</Info>
-        <Info label="Periodic Payments:">{m.paymentFrequency?.toUpperCase()}</Info>
-        <Info label="Years to Pay:">Up to {m.yearsToPay}</Info>
-        <Info label="Monthly Amortization:">{peso(monthly)}</Info>
-        {m.total !== undefined && <Info label="Available:">{m.available} of {m.total}</Info>}
-      </div>
+    <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+      <Fact label="HOUSE MODEL:">{m.name}</Fact>
+      <Fact label="TOTAL AREA:">{m.lotArea} SQM</Fact>
+      <Fact label="Bedrooms:">{m.bedrooms}</Fact>
+      <Fact label="Bathrooms:">{m.bathrooms}</Fact>
+      <Fact label="No. of Storey:">{m.storeys}</Fact>
+      <Fact label="Unit Type:">{m.unitType}</Fact>
+      <Fact label="ADDRESS:" className="col-span-2">{m.location}</Fact>
+      <Fact label="FLOOR AREA:">{m.floorArea} SQM</Fact>
+      <Fact label="LOCATION:">{m.phase?.name}</Fact>
+      <Fact label="YEARS TO PAY:">Up to {m.yearsToPay}</Fact>
+      <Fact label="TOTAL PRICE:">{peso(m.price)}</Fact>
+      <Fact label="RESERVATION FEE:">{peso(m.reservationFee)}</Fact>
+      <Fact label="PAYMENT:">CASH</Fact>
+      <Fact label="Periodic Payments:">{m.paymentFrequency?.toUpperCase()}</Fact>
+      <Fact label="Monthly (Amortization):">{peso(monthlyOf(m))}</Fact>
+      <Fact label="Property ID:">{m.homeId}</Fact>
+      <Fact label="Date Built:">{date(m.dateBuilt)}</Fact>
+      {house && <Fact label="HOME UNIT NAME:" className="col-span-2">{m.name} {m.unitType} {house.code}</Fact>}
     </div>
+  );
+}
+
+// Client's AVAIL NOW!: the application form pre-filled from their account.
+function AvailForm({ m, house, onClose }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [err, setErr] = useState('');
+  const [confirmEl, ask] = useConfirm();
+  const submit = async () => {
+    if (!await ask('Are you sure you want to submit this application?')) return;
+    try { await api('/applications/avail', { method: 'POST', body: { houseId: house._id } }); navigate('/my-applications'); } catch (e) { setErr(e.message); }
+  };
+  return (
+    <Modal open wide onClose={onClose} title="View Application Form">
+      <div className="grid grid-cols-3 gap-3">
+        <Fact label="HOME UNIT NAME:">{m.name} {house.code}</Fact><Fact label="Phase #:">{m.phase?.name}</Fact><Fact label="Block #:">{house.code}</Fact>
+        <Fact label="First Name:">{user.firstName}</Fact><Fact label="Middle Name:">{user.middleName}</Fact><Fact label="Last Name:">{user.lastName}</Fact>
+        <Fact label="Date of Birth:">{date(user.birthdate)}</Fact><Fact label="Age:">{ageOf(user.birthdate)}</Fact><Fact label="Sex:">{user.sex}</Fact>
+        <Fact label="Phone #1:">{user.phone1}</Fact><Fact label="Phone #2:">{user.phone2}</Fact><Fact label="Marital Status:">{user.maritalStatus}</Fact>
+        <Fact label="Current Address:" className="col-span-3">{user.currentAddress}</Fact>
+        <Fact label="Permanent Address:" className="col-span-3">{user.permanentAddress}</Fact>
+        <Fact label="Selected Home Unit:">{m.name} {m.unitType} {house.code}</Fact><Fact label="Price of Home Unit:">{peso(m.price)}</Fact>
+        <Fact label="Years to pay:">Up to {m.yearsToPay}</Fact><Fact label="Monthly Amortization:">{peso(monthlyOf(m))}</Fact>
+        <Fact label="Reservation Fee:">{peso(m.reservationFee)}</Fact><Fact label="Payment:">CASH</Fact>
+      </div>
+      <ErrorText>{err}</ErrorText>
+      <div className="flex justify-center gap-3 mt-4"><Btn onClick={submit}>Submit</Btn><Btn onClick={onClose}>Close</Btn></div>
+      {confirmEl}
+    </Modal>
   );
 }
 
@@ -54,43 +83,34 @@ export default function UnitDetails() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const state = useApi(`/units/models/${id}`);
-  const [photo, setPhoto] = useState(0);
-  const [err, setErr] = useState('');
-  const [confirmEl, ask] = useConfirm();
+  const [house, setHouse] = useState(null);
+  const [form, setForm] = useState(false);
   const m = state.data?.model;
   if (!m) return <Loading state={state} />;
-
-  const avail = async house => {
-    if (!await ask(`Apply for ${m.name} House ${house.code}?`)) return;
-    try {
-      await api('/applications/avail', { method: 'POST', body: { houseId: house._id } });
-      navigate('/my-applications');
-    } catch (e) { setErr(e.message); }
-  };
+  const isClient = user?.role === 'client';
 
   return (
-    <Panel title={m.name}>
-      <Btn color="grey" className="my-3" onClick={() => navigate(-1)}>&lt;- Back</Btn>
-      <div className="grid lg:grid-cols-2 gap-6 bg-white text-black p-4">
+    <section className="mx-auto max-w-6xl bg-sev-navy text-white p-4">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center mb-3">
+        <Btn onClick={() => navigate(-1)}>&lt;- Back</Btn>
+        <h2 className="text-center text-2xl font-bold">{m.name} {m.unitType}</h2><span />
+      </div>
+      <div className="grid lg:grid-cols-2 gap-6">
         <div>
-          <img src={m.photos[photo] || '/img/logo.png'} alt={`${m.name} photo ${photo + 1}`} className="w-full h-72 object-cover" />
-          <div className="flex gap-2 mt-2 flex-wrap">
-            {m.photos.map((p, i) => <button key={p} type="button" onClick={() => setPhoto(i)}><img src={p} alt={`thumbnail ${i + 1}`} className="h-14 w-20 object-cover" /></button>)}
-          </div>
-          {m.mapImage && <><h4 className="font-bold mt-3">UNIT MAP:</h4><img src={m.mapImage} alt="unit map" className="w-full" /></>}
+          <Carousel photos={m.photos} alt={m.name} />
+          {m.mapImage && <div className="mt-4"><h4 className="font-bold text-center">UNIT MAP:</h4><img src={m.mapImage} alt={`${m.name} unit map`} className="w-full bg-white" /></div>}
         </div>
-        <div>
-          <UnitFacts m={m} />
-          {!user && <Link to="/contact"><Btn className="mt-4">Contact Now!</Btn></Link>}
+        <div className="border border-gray-500 p-4">
+          <UnitFacts m={m} house={house} />
+          {!user && <Link to="/contact" className="block w-fit mx-auto mt-4"><Btn>Contact Now!</Btn></Link>}
           {user && <>
-            <h4 className="font-bold mt-4">HOUSES</h4>
-            <HouseGrid houses={m.houses} onPick={user.role === 'client' ? avail : undefined} />
-            {user.role === 'client' && <p className="text-sm">Click an available house to <b>AVAIL NOW!</b></p>}
-            <ErrorText>{err}</ErrorText>
+            <h4 className="font-bold mt-4">HOME UNITS {isClient && '(pick an available unit)'}</h4>
+            <HouseGrid houses={m.houses} picked={house?._id} onPick={isClient ? setHouse : undefined} />
+            {isClient && <div className="text-center"><Btn disabled={!house} onClick={() => setForm(true)}>Avail Now!</Btn></div>}
           </>}
         </div>
       </div>
-      {confirmEl}
-    </Panel>
+      {form && <AvailForm m={m} house={house} onClose={() => setForm(false)} />}
+    </section>
   );
 }

@@ -1,110 +1,163 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api.js';
-import { useAuth } from '../../auth.jsx';
-import { PersonInfo } from '../Account.jsx';
 import { UnitFacts } from '../public/UnitDetails.jsx';
-import { Btn, Info, ListTitle, Loading, StatusText, Table, Tabs, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
+import { Actions, Btn, Carousel, Fact, Loading, Modal, StatusText, Table, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
+
+const ordinal = d => `${d}${['th', 'st', 'nd', 'rd'][d % 10 > 3 || [11, 12, 13].includes(d % 100) ? 0 : d % 10]}`;
 
 // Mortgage summary used by staff and by the client's My Home.
 export function MortgageInfo({ o }) {
   const day = o.schedule[0] && new Date(o.schedule[0].dueDate).getDate();
   return (
-    <div className="grid md:grid-cols-2 gap-x-8">
-      <Info label="Total Home Unit Price:">{peso(o.price)}</Info>
-      <Info label="Reservation Fee:">{peso(o.reservationFee)}</Info>
-      <Info label="Payment Frequency:">{o.frequency}</Info>
-      <Info label="Term:">{o.yearsToPay} Years</Info>
-      <Info label="Monthly Payment:">{peso(o.schedule[0]?.amount)}</Info>
-      <Info label="Due Date:">Every {day}{['th', 'st', 'nd', 'rd'][day % 10 > 3 || [11, 12, 13].includes(day) ? 0 : day % 10]} of the month</Info>
-      <Info label="Next Due:">{o.nextDue ? `${date(o.nextDue.dueDate)} – ${peso(o.nextDue.amount)}` : 'Fully paid'}</Info>
-      <Info label="Late Penalty:">3% of the installment</Info>
-      <Info label="Total Paid:">{peso(o.totalPaid)}</Info>
-      <Info label="Remaining Balance:">{peso(o.balance)}</Info>
-      <Info label="Approval Date:">{longDate(o.purchaseDate)}</Info>
-      <Info label="Start Date:">{longDate(o.schedule[0]?.dueDate)}</Info>
+    <div className="grid grid-cols-3 gap-3">
+      <Fact label="Total Home Unit Price:">{peso(o.price)}</Fact>
+      <Fact label="Payment Frequency:">{o.frequency}</Fact>
+      <Fact label="Term:">{o.yearsToPay} Years</Fact>
+      <Fact label="Reservation Fee:">{peso(o.reservationFee)}</Fact>
+      <Fact label="Monthly Amortization:">{peso(o.schedule[0]?.amount)}</Fact>
+      <Fact label="Due Date:">{day ? `Every ${ordinal(day)} of the month` : ''}</Fact>
+      <Fact label="Late Penalty:">3%</Fact>
+      <Fact label="Total Paid:">{peso(o.totalPaid)}</Fact>
+      <Fact label="Remaining Balance:">{peso(o.balance)}</Fact>
+      <Fact label="Approval Date:">{longDate(o.purchaseDate)}</Fact>
+      <Fact label="Start Date:">{longDate(o.schedule[0]?.dueDate)}</Fact>
+      <Fact label="Status:">{o.balance ? 'ON GOING' : 'FULLY PAID'}</Fact>
     </div>
   );
 }
 
+// The deck's AMORTIZATION SCHEDULE: pick a year, see DATE / AMOUNT / BALANCE.
 export function Schedule({ o }) {
-  return <Table rows={o.schedule.map(i => ({ ...i, _id: i.no }))} cols={[
-    { key: 'no', label: 'No.' }, { key: 'd', label: 'Due Date', render: i => date(i.dueDate) },
-    { key: 'a', label: 'Amount', render: i => peso(i.amount) },
-    { key: 'b', label: 'Balance', render: i => peso(o.schedule.filter(x => x.no > i.no).reduce((a, x) => a + x.amount, 0)) },
-    { key: 's', label: 'Status', render: i => <StatusText s={i.status === 'paid' ? 'PAID' : i.status.toUpperCase()} /> },
-    { key: 'p', label: 'Date Paid', render: i => date(i.paidAt) },
-  ]} />;
+  const years = [...new Set(o.schedule.map(i => new Date(i.dueDate).getFullYear()))];
+  const [year, setYear] = useState(years[0]);
+  const rows = o.schedule.filter(i => new Date(i.dueDate).getFullYear() === year);
+  return (
+    <div>
+      <h4 className="text-center font-bold">AMORTIZATION SCHEDULE</h4>
+      <div className="flex justify-end my-2">
+        <select aria-label="Year" value={year} onChange={e => setYear(Number(e.target.value))} className="bg-gray-300 font-bold">{years.map(y => <option key={y}>{y}</option>)}</select>
+      </div>
+      <Table rows={rows.map(i => ({ ...i, _id: i.no }))} cols={[
+        { key: 'd', label: 'Date', render: i => date(i.dueDate) }, { key: 'a', label: 'Amount', render: i => peso(i.amount) },
+        { key: 'b', label: 'Balance', render: i => peso(o.schedule.filter(x => x.no > i.no).reduce((a, x) => a + x.amount, 0)) },
+        { key: 's', label: 'Status', render: i => <StatusText s={i.status === 'paid' ? 'PAID' : i.status.toUpperCase()} /> },
+      ]} />
+    </div>
+  );
 }
 
-export function History({ payments, base = '/receipt' }) {
-  return <Table rows={payments} cols={[
-    { key: 'trxId', label: 'Transaction ID' }, { key: 'd', label: 'Transaction Date', render: p => longDate(p.createdAt) },
+function History({ payments }) {
+  const navigate = useNavigate();
+  return <Table rows={payments} onRow={p => navigate(`/receipt/${p.trxId}`)} cols={[
+    { key: 'trxId', label: 'Transaction ID' }, { key: 'd', label: 'Transaction Date', render: p => date(p.createdAt) },
     { key: 'type', label: 'Transaction Type' }, { key: 'a', label: 'Amount Paid', render: p => peso(p.amount + p.penalty) },
     { key: 'receiptNo', label: 'Reference No.' }, { key: 'remarks', label: 'Remarks' },
-    { key: 'v', label: '', render: p => <Link to={`${base}/${p.trxId}`} className="text-sev-blue underline">Receipt</Link> },
   ]} />;
 }
 
-export default function OwnerView() {
-  const { id } = useParams();
-  const { user } = useAuth();
-  const navigate = useNavigate();
+const UnitView = ({ m, house }) => (
+  <div className="bg-gray-500 text-white p-4 grid md:grid-cols-2 gap-4"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={house} /></div>
+);
+
+// Staff: row click on a home owner opens HOUSE AVAILED; a house opens TRANSACTION HISTORY and its sub-views.
+export default function OwnerView({ id, onClose }) {
   const state = useApi(`/owners/${id}`);
-  const isClient = user.role === 'client';
-  const tabs = isClient ? ['Unit Details', 'Mortgage Info', 'Payment Schedule', 'Utilities & Rules', 'Payments']
-    : ["Owner's Info", 'House Availed', 'Amortization Schedule', 'Transaction History', 'Land Title', 'Assume Details'];
-  const [tab, setTab] = useState(tabs[0]);
-  if (!state.data) return <Loading state={state} />;
+  const [view, setView] = useState('availed');
+  const back = to => <Actions><Btn onClick={() => setView(to)}>Back</Btn></Actions>;
+  if (!state.data) return <Modal open wide onClose={onClose} title="Home Owner"><Loading state={state} /></Modal>;
   const { owner: o, payments } = state.data;
-  const phase = o.house.model.phase;
+  const c = o.client;
+  const m = o.house.model;
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <ListTitle>{isClient ? 'My Home' : "Home Owner's Info"}</ListTitle>
-      <div className="flex justify-between items-center">
-        <Btn color="grey" onClick={() => navigate(-1)}>Back</Btn>
-        <div className="text-right"><b>{o.ownerId}</b> · {fullName(o.client)} · {unitLabel(o.house)} · <StatusText s={o.accountState} /></div>
-      </div>
-      <Tabs tabs={tabs} active={tab} onChange={setTab} />
-      {tab === "Owner's Info" && <PersonInfo p={o.client} />}
-      {(tab === 'House Availed' || tab === 'Unit Details') && <>
-        <Table rows={[o]} cols={[
-          { key: 'p', label: 'Property ID', render: () => o.house.model.homeId }, { key: 'u', label: 'Unit', render: () => unitLabel(o.house) },
-          { key: 'l', label: 'Location', render: () => o.house.model.location }, { key: 'a', label: 'Lot Area', render: () => `${o.house.model.lotArea} SQM` },
+    <Modal open wide onClose={onClose} title={fullName(c)}>
+      {view === 'availed' && <>
+        <h4 className="mx-auto w-fit bg-sev-orange text-white font-bold text-lg px-6 py-1 mb-3">HOUSE AVAILED</h4>
+        <Table rows={[o]} onRow={() => setView('history')} cols={[
+          { key: 'p', label: 'Property ID', render: () => m.homeId }, { key: 'l', label: 'Location', render: () => m.location },
+          { key: 't', label: 'Unit Type', render: () => m.unitType }, { key: 'a', label: 'Lot Area', render: () => `${m.lotArea} SQM` },
           { key: 'm', label: 'Monthly Amortization', render: () => peso(o.schedule[0]?.amount) },
           { key: 'r', label: 'Remaining Balance', render: () => peso(o.balance) },
-          { key: 's', label: 'Status', render: () => (o.balance ? 'ON GOING' : 'OWNED') }]} />
-        <div className="mt-4"><UnitFacts m={o.house.model} /></div>
-        {!isClient && <div className="mt-4"><MortgageInfo o={o} /></div>}
+          { key: 's', label: 'Status', render: () => <span className="font-bold text-sev-blue">{o.balance ? 'ON GOING' : 'FULLY PAID'}</span> }]} />
+        <p className="text-center text-sm mt-1">Click the house to see its transaction history.</p>
+        <Actions><Btn onClick={() => setView('info')}>Owner's Info</Btn><Btn onClick={onClose}>Close</Btn></Actions>
       </>}
-      {tab === 'Mortgage Info' && <MortgageInfo o={o} />}
-      {(tab === 'Amortization Schedule' || tab === 'Payment Schedule') && <Schedule o={o} />}
-      {(tab === 'Transaction History' || tab === 'Payments') && <History payments={payments} />}
-      {tab === 'Utilities & Rules' && (
-        <div className="grid md:grid-cols-2 gap-8">
-          <div><h3 className="font-bold mb-2">Utilities &amp; Services</h3>
-            <Info label="Electric:">{phase.utilities?.electric}</Info><Info label="Water:">{phase.utilities?.water}</Info><Info label="Trash Service:">{phase.utilities?.trash}</Info></div>
-          <div><h3 className="font-bold mb-2">Community Rules</h3>
-            <Info label="Pet Policy:">{phase.rules?.pets}</Info><Info label="Quiet Hours:">{phase.rules?.quietHours}</Info><Info label="Amenities:">{phase.rules?.amenities}</Info></div>
+      {view === 'history' && <>
+        <h4 className="mx-auto w-fit bg-sev-orange text-white font-bold text-lg px-6 py-1 mb-3">TRANSACTION HISTORY</h4>
+        <History payments={payments} />
+        <Actions>
+          {o.assumedFrom && <Btn onClick={() => setView('assume')}>View Assume Details</Btn>}
+          <Btn onClick={() => setView('unit')}>View Unit</Btn>
+          <Btn onClick={() => setView('land')}>Land Title</Btn>
+          <Btn onClick={() => setView('schedule')}>Amortization Schedule</Btn>
+        </Actions>
+        {back('availed')}
+      </>}
+      {view === 'assume' && <>
+        <div className="grid grid-cols-4 gap-3">
+          <Fact label="Unit Name:">{m.name} {m.unitType}</Fact><Fact label="Original Owner:">{fullName(o.assumedFrom.client)} ({o.assumedFrom.ownerId})</Fact>
+          <Fact label="Price:">{peso(o.price)}</Fact><Fact label="Years to Pay:">{o.yearsToPay}</Fact>
+          <Fact label="Transfer Fee:">{peso(o.transferFee)}</Fact><Fact label="Date Assumed:">{longDate(o.purchaseDate)}</Fact>
         </div>
-      )}
-      {tab === 'Land Title' && (
-        <div>
-          <Info label="Requirements:">{o.landTitle.requirementsComplete ? 'COMPLETE' : 'INCOMPLETE'}</Info>
-          <Info label="State:"><StatusText s={o.landTitle.state} /></Info>
-          <Info label="Date of Full Payment:">{longDate(o.fullPaymentDate) || 'Not yet fully paid'}</Info>
-          <Info label="Date Released:">{longDate(o.landTitle.releasedAt)}</Info>
+        {back('history')}
+      </>}
+      {view === 'unit' && <><UnitView m={m} house={o.house} />{back('history')}</>}
+      {view === 'land' && <>
+        <div className="grid grid-cols-2 gap-3">
+          <Fact label="Requirements:">{o.landTitle.requirementsComplete ? 'COMPLETE' : 'INCOMPLETE'}</Fact>
+          <Fact label="Land Title:"><StatusText s={o.landTitle.state} /></Fact>
+          <Fact label="Date of Full Payment:">{longDate(o.fullPaymentDate) || 'Not yet fully paid'}</Fact>
+          <Fact label="Date Released:">{longDate(o.landTitle.releasedAt)}</Fact>
         </div>
-      )}
-      {tab === 'Assume Details' && (o.assumedFrom ? (
-        <div>
-          <Info label="Original Owner:">{fullName(o.assumedFrom.client)} ({o.assumedFrom.ownerId})</Info>
-          <Info label="Unit Name:">{unitLabel(o.house)}</Info>
-          <Info label="Price:">{peso(o.price)}</Info>
-          <Info label="Transfer Fee:">{peso(o.transferFee)}</Info>
-          <Info label="Date Assumed:">{longDate(o.purchaseDate)}</Info>
-        </div>) : <p>This is an original purchase (not assumed).</p>)}
-    </div>
+        {back('history')}
+      </>}
+      {view === 'schedule' && <><Schedule o={o} />{back('history')}</>}
+      {view === 'info' && <>
+        <h4 className="text-center font-bold bg-gray-300 py-1 mb-3">HOME OWNER'S INFO</h4>
+        <div className="grid grid-cols-3 gap-3">
+          <Fact label="Last Name:">{c.lastName}</Fact><Fact label="First Name:">{c.firstName}</Fact><Fact label="Middle Name:">{c.middleName}</Fact>
+          <Fact label="Sex:">{c.sex}</Fact><Fact label="Citizenship:">{c.citizenship}</Fact><Fact label="Date of Birth:">{date(c.birthdate)}</Fact>
+          <Fact label="Marital Status:">{c.maritalStatus}</Fact><Fact label="Email Address:">{c.email}</Fact><Fact label="Phone No.:">{c.phone1}</Fact>
+          <Fact label="Owner ID:">{o.ownerId}</Fact><Fact label="Unit:">{unitLabel(o.house)}</Fact><Fact label="Account State:">{o.accountState}</Fact>
+        </div>
+        {back('availed')}
+      </>}
+    </Modal>
+  );
+}
+
+// Client: row click in List of My Home.
+export function MyHomeView({ id, onClose }) {
+  const state = useApi(`/owners/${id}`);
+  const [sched, setSched] = useState(false);
+  if (!state.data) return <Modal open wide onClose={onClose} title="My Home"><Loading state={state} /></Modal>;
+  const o = state.data.owner;
+  const m = o.house.model;
+  const phase = m.phase;
+  return (
+    <Modal open wide onClose={onClose} title={sched ? fullName(o.client) : `${m.name} ${m.unitType} ${o.house.code}`}>
+      {sched ? <><Schedule o={o} /><Actions><Btn onClick={() => setSched(false)}>Back</Btn></Actions></> : <>
+        <div className="grid md:grid-cols-2 gap-4">
+          <Carousel photos={m.photos} alt={m.name} />
+          <div className="grid grid-cols-2 gap-2 content-start">
+            <Fact label="Address:" className="col-span-2">{m.location}</Fact>
+            <Fact label="House Unit Type:">{m.unitType}</Fact><Fact label="Move-in Date:">{date(o.purchaseDate)}</Fact>
+            <Fact label="House Size:">{m.floorArea} SQM</Fact><Fact label="Lot Size:">{m.lotArea} SQM</Fact>
+            <Fact label="Bedrooms:">{m.bedrooms}</Fact><Fact label="Bathrooms:">{m.bathrooms}</Fact>
+          </div>
+        </div>
+        <h4 className="font-bold mt-5 mb-2">MORTGAGE INFO</h4>
+        <MortgageInfo o={o} />
+        <Actions><Btn onClick={() => setSched(true)}>Amortization Schedule</Btn></Actions>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid gap-2"><h4 className="font-bold">Utilities &amp; Services</h4>
+            <Fact label="Electric:">{phase.utilities?.electric}</Fact><Fact label="Water:">{phase.utilities?.water}</Fact><Fact label="Trash Service:">{phase.utilities?.trash}</Fact></div>
+          <div className="grid gap-2"><h4 className="font-bold">Community Rules</h4>
+            <Fact label="Pet Policy:">{phase.rules?.pets}</Fact><Fact label="Quiet Hours:">{phase.rules?.quietHours}</Fact><Fact label="Amenities:">{phase.rules?.amenities}</Fact></div>
+        </div>
+        <Actions><Btn onClick={onClose}>Close</Btn></Actions>
+      </>}
+    </Modal>
   );
 }
