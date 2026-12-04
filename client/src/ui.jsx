@@ -258,6 +258,10 @@ export function Tabs({ tabs, active, onChange }) {
 }
 
 // ---------- receipt ----------
+// Installment numbers as runs: [1,2,3,5,7,8] → "1–3, 5, 7–8". A full payment would otherwise list hundreds.
+export const runs = ns => ns.reduce((r, n) => (r.at(-1)?.[1] === n - 1 ? (r.at(-1)[1] = n) : r.push([n, n]), r), [])
+  .map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(', ');
+
 export function Receipt({ payment }) {
   const p = payment;
   return (
@@ -272,7 +276,7 @@ export function Receipt({ payment }) {
       {p.owner?.ownerId && <Info label="Owner ID:">{p.owner.ownerId}</Info>}
       {p.owner?.house && <Info label="Unit:">{unitLabel(p.owner.house)}</Info>}
       <div className="border-t border-dashed border-black my-2" />
-      <Info label="Payment For:">{p.type}{p.installments?.length ? ` (installment ${p.installments.join(', ')})` : ''}</Info>
+      <Info label="Payment For:">{p.type}{p.installments?.length ? ` (installment${p.installments.length > 1 ? 's' : ''} ${runs(p.installments)})` : ''}</Info>
       <Info label="Amount:">{peso(p.amount)}</Info>
       {p.penalty > 0 && <Info label="Penalty:">{peso(p.penalty)}</Info>}
       <Info label="Amount Paid:">{peso(p.amount + p.penalty)}</Info>
