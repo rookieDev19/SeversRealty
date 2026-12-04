@@ -37,6 +37,10 @@ test('client list endpoints return only their own rows', async () => {
     assert.ok(rows.length > 0, url);
     assert.ok(rows.every(r => String(r.client?._id ?? r.client) === clientA.id), url);
   }
+  const d = new Date(); d.setMonth(d.getMonth() + 2);
+  const dues = (await a.get(`/api/payments/dues?month=${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)).body.dues;
+  assert.ok(dues.length > 0 && dues.every(x => x.owner === String(A.ownerId)));
+  assert.equal((await liaison.get('/api/payments/dues')).status, 403);
 });
 
 test('requests: client submits; manager receives then resolves; order enforced; liaison read-only', async () => {

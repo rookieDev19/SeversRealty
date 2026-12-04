@@ -16,17 +16,17 @@ const OWNER_POP = [{ path: 'client', select: 'firstName middleName lastName emai
   { path: 'house', populate: { path: 'model', select: 'name unitType' } }];
 
 export const paymentsRouter = Router();
-const money = requireRole('it_admin', 'admin_manager', 'accounting');
 
-paymentsRouter.get('/dues', money, async (req, res) => {
+paymentsRouter.get('/dues', requireRole(), async (req, res) => {
+  if (req.user.role === 'liaison') throw httpError(403, 'You do not have access to this.');
   const [y, m] = String(req.query.month ?? '').split('-').map(Number);
   const now = new Date();
   const end = y && m ? new Date(y, m, 0, 23, 59, 59) : new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-  const owners = await Owner.find({ accountState: 'Active', schedule: { $elemMatch: { status: 'due', dueDate: { $lte: end } } } }).populate(OWNER_POP);
+  const owners = await Owner.find({ ...ownRows(req), accountState: 'Active', schedule: { $elemMatch: { status: 'due', dueDate: { $lte: end } } } }).populate(OWNER_POP);
   const dues = owners.flatMap(o => dueItems(o.schedule, end).map(i => {
     const penalty = penaltyFor(i, now);
     return { owner: o.id, ownerId: o.ownerId, name: fullName(o.client), unit: `${o.house.model.name} ${o.house.code}`,
-      no: i.no, dueDate: i.dueDate, amount: i.amount, penalty, total: i.amount + penalty };
+      frequency: o.frequency, no: i.no, dueDate: i.dueDate, amount: i.amount, penalty, total: i.amount + penalty };
   })).sort((a, b) => a.dueDate - b.dueDate);
   res.json({ dues });
 });
@@ -58,8 +58,20 @@ paymentsRouter.post('/pay', requireRole('accounting'), async (req, res) => {
 });
 
 const PAY_POP = [{ path: 'client', select: 'firstName middleName lastName email' }, { path: 'receivedBy', select: 'firstName lastName' },
-  { path: 'owner', select: 'ownerId house', populate: { path: 'house', populate: { path: 'model', select: 'name unitType' } } },
+  { path: 'owner', select: 'ownerId house frequency schedule', populate: { path: 'house', populate: { path: 'model', select: 'name unitType' } } },
   { path: 'application', select: 'appId' }];
+
+// Due date of the first installment paid, and what was still owed right after this payment
+// (installment payments: items numbered after the last one paid; others: items not yet paid at that time).
+export function withBalance(p) {
+  const s = p.owner?.schedule ?? [];
+  const last = Math.max(0, ...p.installments);
+  const settled = i => (p.installments.length ? i.no <= last : i.paidAt && i.paidAt <= p.createdAt);
+  const { schedule, ...owner } = p.owner?.toJSON?.() ?? {};
+  return { ...p.toJSON(), owner: p.owner ? owner : p.owner,
+    dueDate: s.find(i => i.no === p.installments[0])?.dueDate,
+    balance: p.owner ? s.filter(i => !settled(i)).reduce((a, i) => a + i.amount, 0) : undefined };
+}
 
 paymentsRouter.get('/', requireRole(), async (req, res) => {
   const { q, from, to } = req.query;
@@ -73,7 +85,7 @@ paymentsRouter.get('/', requireRole(), async (req, res) => {
     filter.$or = [{ trxId: rx }, { receiptNo: rx }, { client: { $in: clients } }, { owner: { $in: owners } }];
   }
   if (req.query.owner) filter.owner = req.query.owner;
-  const payments = await Payment.find(filter).populate(PAY_POP).sort({ createdAt: -1 });
+  const payments = (await Payment.find(filter).populate(PAY_POP).sort({ createdAt: -1 })).map(withBalance);
   res.json({ payments, total: payments.reduce((a, p) => a + p.amount + p.penalty, 0) });
 });
 

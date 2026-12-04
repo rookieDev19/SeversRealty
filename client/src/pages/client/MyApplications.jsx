@@ -8,10 +8,9 @@ export default function MyApplications() {
   const state = useApi('/applications');
   return (
     <div>
-      <ListTitle>My Applications</ListTitle>
+      <ListTitle>List of Applications</ListTitle>
       <Loading state={state} />
-      <Table rows={state.data?.applications} onRow={a => navigate(`/my-applications/${a._id}`)}
-        cols={appCols.filter(c => c.key !== 'name')} />
+      <Table rows={state.data?.applications} onRow={a => navigate(`/my-applications/${a._id}`)} cols={appCols} />
       <p className="text-sm mt-2">Click an application to view your application form and applied unit.
         Applications that are <b>For Payment</b> are waiting for the reservation fee at the cashier.</p>
     </div>

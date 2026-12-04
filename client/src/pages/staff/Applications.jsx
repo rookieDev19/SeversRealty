@@ -15,7 +15,8 @@ export const appCols = [
   { key: 'type', label: 'Unit Type', render: a => a.house?.model?.unitType },
   { key: 'amount', label: 'Unit Amount', render: a => peso(a.house?.model?.price) },
   { key: 'status', label: 'Status', render: a => <StatusText s={a.status} /> },
-  { key: 'done', label: 'Date Approved / Cancelled', render: a => longDate(a.approvedAt ?? a.cancelledAt) },
+  { key: 'fee', label: 'Reservation Fee', render: a => peso(a.house?.model?.reservationFee) },
+  { key: 'paid', label: 'Date of Payment', render: a => longDate(a.paidAt) },
 ];
 
 // Accounting: receive the reservation fee, then open the official receipt.
@@ -70,13 +71,13 @@ export default function Applications() {
           { value: 'unitType', label: 'UNIT TYPE', kind: 'select', options: UNIT_TYPES },
           { value: 'status', label: 'STATUS', kind: 'select', options: STATUSES }, { value: 'paymentDate', label: 'DATE OF PAYMENT', kind: 'date' },
         ]} />
-        {user.role === 'liaison' && (
-          <div className="no-print flex gap-2">
-            <Link to="/applications-new"><Btn color="green">New Application</Btn></Link>
+        <div className="no-print flex gap-2">
+          {user.role === 'liaison' && <>
+            <Link to="/applications-new"><Btn color="green">Add</Btn></Link>
             <Link to="/assume"><Btn color="navy">Assume</Btn></Link>
-            <Btn color="grey" onClick={() => window.print()}>Print</Btn>
-          </div>
-        )}
+          </>}
+          <Btn color="grey" onClick={() => window.print()}>Print</Btn>
+        </div>
       </div>
       <Loading state={state} />
       <Table cols={cols} rows={state.data?.applications} onRow={a => navigate(`/applications/${a._id}`)} />

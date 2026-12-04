@@ -68,6 +68,9 @@ test('payment records filter and total; receipt readable', async () => {
   const list = await manager.get(`/api/payments?q=${r.body.payment.trxId}`);
   assert.equal(list.body.payments.length, 1);
   assert.equal(list.body.total, INSTALLMENT);
+  assert.equal(list.body.payments[0].balance, 645_000_00 - INSTALLMENT);
+  assert.ok(list.body.payments[0].dueDate);
+  assert.equal(list.body.payments[0].owner.schedule, undefined);
   const one = await manager.get(`/api/payments/${r.body.payment.trxId}`);
   assert.equal(one.body.payment.receiptNo, r.body.payment.receiptNo);
 });

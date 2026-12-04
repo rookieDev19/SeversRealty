@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, toQuery, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Btn, ErrorText, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, Table, Tabs,
-  date, fullName, longDate, peso, stamp, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
+  date, fullName, peso, stamp, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
 
 const isLate = i => new Date(new Date(i.dueDate).toDateString()) < new Date(new Date().toDateString());
 
@@ -50,7 +50,7 @@ function PayMonthly({ ownerId, onClose }) {
   );
 }
 
-function Dues() {
+export function Dues() {
   const { user } = useAuth();
   const now = new Date();
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
@@ -67,8 +67,8 @@ function Dues() {
       </div>
       <Loading state={state} />
       <Table rows={state.data?.dues.map(d => ({ ...d, _id: `${d.owner}-${d.no}` }))} cols={[
-        { key: 'ownerId', label: 'Owner ID' }, { key: 'name', label: 'Owner Name' }, { key: 'unit', label: 'Unit' },
-        { key: 'no', label: 'Installment' }, { key: 'a', label: 'Amount Due', render: d => peso(d.amount) },
+        { key: 'ownerId', label: 'Owner ID' }, { key: 'name', label: 'Owner Name' }, { key: 'unit', label: 'Unit Name' },
+        { key: 'frequency', label: 'Payment Frequency' }, { key: 'a', label: 'Amount Due', render: d => peso(d.amount) },
         { key: 'p', label: 'Penalty', render: d => peso(d.penalty) }, { key: 't', label: 'Total Amount Due', render: d => peso(d.total) },
         { key: 'd', label: 'Due Date', render: d => <span className={d.penalty ? 'text-red-600 font-bold' : ''}>{date(d.dueDate)}</span> },
         ...(user.role === 'accounting' ? [{ key: 'pay', label: 'Action', render: d => <Btn className="no-print" onClick={() => setPaying(d.owner)}>Pay</Btn> }] : []),
@@ -79,7 +79,7 @@ function Dues() {
   );
 }
 
-function Records() {
+export function Records() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState({});
@@ -91,15 +91,18 @@ function Records() {
       <div className="print-only text-center font-bold">PAYMENT RECORDS · PREPARED BY: {fullName(user)} · {stamp()}</div>
       <div className="flex justify-between items-center flex-wrap">
         <SearchBar onSearch={search} fields={[{ value: 'date', label: 'DATE OF PAYMENT', kind: 'date' }, { value: 'q', label: 'TRANSACTION ID / OWNER / NAME' }]} />
-        {user.role === 'accounting' && <Btn color="grey" className="no-print" onClick={() => window.print()}>Print</Btn>}
+        <Btn color="grey" className="no-print" onClick={() => window.print()}>Print</Btn>
       </div>
       <Loading state={state} />
       <Table rows={state.data?.payments} onRow={p => navigate(`/receipt/${p.trxId}`)} cols={[
-        { key: 'trxId', label: 'Transaction ID No.' }, { key: 'receiptNo', label: 'OR Number' },
-        { key: 'n', label: 'Name', render: p => fullName(p.client) }, { key: 'o', label: 'Owner ID', render: p => p.owner?.ownerId ?? p.application?.appId },
-        { key: 'u', label: 'Unit', render: p => unitLabel(p.owner?.house) }, { key: 'type', label: 'Payment Type' },
-        { key: 'a', label: 'Amount', render: p => peso(p.amount) }, { key: 'p', label: 'Penalty', render: p => peso(p.penalty) },
-        { key: 'd', label: 'Date of Payment', render: p => longDate(p.createdAt) },
+        { key: 'trxId', label: 'Transaction ID No.' }, { key: 'n', label: 'Owner Name', render: p => fullName(p.client) },
+        { key: 'u', label: 'Unit Name', render: p => unitLabel(p.owner?.house) },
+        // Reservation and transfer fees have no frequency; name the fee instead.
+        { key: 'f', label: 'Payment Frequency', render: p => (p.type === 'Monthly Amortization' ? p.owner?.frequency : p.type) },
+        { key: 'a', label: 'Amount Due', render: p => peso(p.amount) }, { key: 'p', label: 'Penalty', render: p => peso(p.penalty) },
+        { key: 't', label: 'Total Amount Due', render: p => peso(p.amount + p.penalty) }, { key: 'dd', label: 'Due Date', render: p => date(p.dueDate) },
+        { key: 'r', label: 'Amount Paid', render: p => peso(p.received - p.change) }, { key: 'b', label: 'Balance', render: p => peso(p.balance) },
+        { key: 'd', label: 'Date of Payment', render: p => date(p.createdAt) },
       ]} />
       <p className="text-right font-bold mt-2">TOTAL: {peso(state.data?.total)}</p>
     </div>

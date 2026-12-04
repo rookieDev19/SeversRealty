@@ -52,7 +52,7 @@ export default function Requests() {
   };
   return (
     <div>
-      <ListTitle>{isClient ? 'My Complaints and Service Requests' : 'Complaints and Service Request'}</ListTitle>
+      <ListTitle>List of Requests</ListTitle>
       <div className="flex justify-between items-center flex-wrap">
         <SearchBar onSearch={setQuery} fields={[
           { value: 'status', label: 'STATUS', kind: 'select', options: STATUSES },
@@ -63,9 +63,9 @@ export default function Requests() {
       <ErrorText>{err}</ErrorText>
       <Loading state={state} />
       <Table rows={state.data?.requests} cols={[
-        ...(isClient ? [] : [{ key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }]),
-        { key: 'type', label: 'Complaint/Request', render: r => r.type.toUpperCase() },
-        { key: 'details', label: 'Details' },
+        { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' },
+        // The deck has no Details column; the text sits under the type so staff can still read it.
+        { key: 'type', label: 'Complaint/Request', render: r => <>{r.type.toUpperCase()}<div className="text-xs text-gray-600">{r.details}</div></> },
         { key: 'd', label: 'Date Submitted', render: r => date(r.createdAt) },
         { key: 's', label: 'Status', render: r => <StatusText s={r.status} /> },
         { key: 'r', label: 'Date Resolved', render: r => date(r.resolvedAt) },
