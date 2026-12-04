@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { UnitFacts } from '../public/UnitDetails.jsx';
-import { BackBtn, Actions, Btn, Carousel, ErrorText, Fact, Icon, Loading, Modal, StatusText, ageOf, date, longDate, peso, useConfirm } from '../../ui.jsx';
+import { ADDR, BackBtn, Actions, Btn, Carousel, ErrorText, Fact, Icon, Loading, Modal, ageOf, date, longDate, peso, useConfirm } from '../../ui.jsx';
 
 const REQ_LABELS = { govId: 'Gov. ID', birthCert: 'Birth Certificate', marriageCert: 'Marriage Cert. (if married)',
   certEmployment: 'Certificate of Employment', payslips: '3 Months Payslips', proofBilling: 'Proof of Billing' };
-// Addresses run long: smaller type keeps their boxes in line with the rest of the row, as on the decks.
-const ADDR = '[&_.fact-v]:text-sm [&_.fact-v]:leading-snug [&_.fact-v]:py-1.5';
 
 // The deck's APPLICATION FORM pop-up, opened by clicking a row of a List of Applications.
 export default function ApplicationView({ id, onClose }) {
@@ -41,7 +39,7 @@ export default function ApplicationView({ id, onClose }) {
           {/* The applicant's photo, sized as on the decks' APPLICATION FORM; a drawn placeholder when none was uploaded. */}
           {a.photo ? <img src={`/api/applications/files/${a.photo}`} alt="Applicant" className="w-full max-w-52 aspect-[10/7] object-cover mx-auto" />
             : <div role="img" aria-label="No photo" className="w-full max-w-52 aspect-[10/7] mx-auto grid place-items-center bg-sev-field text-gray-600"><Icon name="person" className="size-16" /></div>}
-          <Fact label="Status:"><StatusText s={a.status} /></Fact>
+          <span className="hidden sm:block" />
           <Fact label="First Name:">{f.firstName}</Fact><Fact label="Middle Name:">{f.middleName}</Fact><Fact label="Last Name:">{f.lastName}</Fact>
           <Fact label="Date of Birth:">{date(f.birthdate)}</Fact><Fact label="Age:">{ageOf(f.birthdate)}</Fact><Fact label="Sex:">{f.sex}</Fact>
           <Fact label="Phone #1:">{f.phone1}</Fact><Fact label="Phone #2:">{f.phone2}</Fact><Fact label="Current Address:" className={ADDR}>{f.currentAddress}</Fact>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { UnitFacts } from '../public/UnitDetails.jsx';
-import { Actions, Btn, Carousel, Fact, Loading, Modal, StatusText, Table, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
+import { ADDR, Actions, Btn, Carousel, Fact, Loading, Modal, StatusText, Table, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
 
 const ordinal = d => `${d}${['th', 'st', 'nd', 'rd'][d % 10 > 3 || [11, 12, 13].includes(d % 100) ? 0 : d % 10]}`;
 
@@ -141,7 +141,7 @@ export function MyHomeView({ id, onClose }) {
         <div className="grid md:grid-cols-2 gap-4">
           <Carousel photos={m.photos} alt={m.name} />
           <div className="grid grid-cols-2 gap-2 content-start">
-            <Fact label="Address:" className="col-span-2">{m.location}</Fact>
+            <Fact label="Address:" className={`col-span-2 ${ADDR}`}>{m.location}</Fact>
             <Fact label="House Unit Type:">{m.unitType}</Fact><Fact label="Move-in Date:">{date(o.purchaseDate)}</Fact>
             <Fact label="House Size:">{m.floorArea} SQM</Fact><Fact label="Lot Size:">{m.lotArea} SQM</Fact>
             <Fact label="Bedrooms:">{m.bedrooms}</Fact><Fact label="Bathrooms:">{m.bathrooms}</Fact>

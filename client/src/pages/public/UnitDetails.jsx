@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { BackBtn, Btn, Carousel, ErrorText, Fact, Loading, Modal, ageOf, date, peso, useConfirm } from '../../ui.jsx';
+import { ADDR, BackBtn, Btn, Carousel, ErrorText, Fact, Loading, Modal, ageOf, date, peso, useConfirm } from '../../ui.jsx';
 
 const TILE = { available: 'bg-green-600', reserved: 'bg-yellow-500', sold: 'bg-red-700' };
 export const monthlyOf = m => Math.floor((m.price - m.reservationFee) / (m.yearsToPay * 12));
@@ -32,7 +32,7 @@ export function UnitFacts({ m, house }) {
       <Fact label="Bathrooms:">{m.bathrooms}</Fact>
       <Fact label="No. of Storey:">{m.storeys}</Fact>
       <Fact label="Unit Type:">{m.unitType}</Fact>
-      <Fact label="ADDRESS:" className="col-span-2">{m.location}</Fact>
+      <Fact label="ADDRESS:" className={`col-span-2 ${ADDR}`}>{m.location}</Fact>
       <Fact label="FLOOR AREA:">{m.floorArea} SQM</Fact>
       <Fact label="LOCATION:">{m.phase?.name}</Fact>
       <Fact label="YEARS TO PAY:">Up to {m.yearsToPay}</Fact>
@@ -65,8 +65,8 @@ function AvailForm({ m, house, onClose }) {
         <Fact label="First Name:">{user.firstName}</Fact><Fact label="Middle Name:">{user.middleName}</Fact><Fact label="Last Name:">{user.lastName}</Fact>
         <Fact label="Date of Birth:">{date(user.birthdate)}</Fact><Fact label="Age:">{ageOf(user.birthdate)}</Fact><Fact label="Sex:">{user.sex}</Fact>
         <Fact label="Phone #1:">{user.phone1}</Fact><Fact label="Phone #2:">{user.phone2}</Fact><Fact label="Marital Status:">{user.maritalStatus}</Fact>
-        <Fact label="Current Address:" className="col-span-full">{user.currentAddress}</Fact>
-        <Fact label="Permanent Address:" className="col-span-full">{user.permanentAddress}</Fact>
+        <Fact label="Current Address:" className={`col-span-full ${ADDR}`}>{user.currentAddress}</Fact>
+        <Fact label="Permanent Address:" className={`col-span-full ${ADDR}`}>{user.permanentAddress}</Fact>
         <Fact label="Selected Home Unit:">{m.name} {m.unitType} {house.code}</Fact><Fact label="Price of Home Unit:">{peso(m.price)}</Fact>
         <Fact label="Years to pay:">Up to {m.yearsToPay}</Fact><Fact label="Monthly Amortization:">{peso(monthlyOf(m))}</Fact>
         <Fact label="Reservation Fee:">{peso(m.reservationFee)}</Fact><Fact label="Payment:">CASH</Fact>

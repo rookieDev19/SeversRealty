@@ -77,6 +77,8 @@ export const Panel = ({ title, children }) => (
   </section>
 );
 
+// Addresses run long: smaller type keeps their boxes in line with the rest of the row, as on the decks. Pass to Fact's className.
+export const ADDR = '[&_.fact-v]:text-sm [&_.fact-v]:leading-snug [&_.fact-v]:py-1.5';
 // Label over a grey value box, as on the deck's forms and pop-ups.
 export const Fact = ({ label, children, className = '' }) => (
   <div className={`min-w-0 ${className}`}><div className="font-bold text-sm break-words">{label}</div>
