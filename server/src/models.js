@@ -43,7 +43,7 @@ export const User = model('User', new Schema({
   status: { type: String, enum: ['active', 'inactive'], default: 'active' },
   deactivatedAt: Date,
   deactivationReason: String,
-}, { timestamps: true }));
+}, { timestamps: true, toJSON: { transform: (doc, ret) => { delete ret.passwordHash; return ret; } } }));
 
 export const Phase = model('Phase', new Schema({
   name: { type: String, required: true },
