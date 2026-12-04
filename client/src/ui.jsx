@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useApi } from './api.js';
+import { ROLE_NAMES, useAuth } from './auth.jsx';
 
 // ---------- formatting ----------
 const PHP = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
@@ -23,8 +25,37 @@ export function Btn({ color = 'blue', className = '', ...props }) {
     className={`${BTN[color]} text-white text-sm font-bold uppercase px-4 py-1.5 rounded shadow transition-[filter] hover:brightness-110 disabled:bg-gray-400 disabled:shadow-none disabled:hover:brightness-100 disabled:cursor-not-allowed ${className}`} />;
 }
 export const ListTitle = ({ children }) => (
-  <h2 className="mx-auto mt-6 mb-2 w-fit min-w-80 text-center bg-sev-orange text-white font-bold text-2xl uppercase px-8 py-1.5">{children}</h2>
+  <h2 className="no-print mx-auto mt-6 mb-2 w-fit min-w-[min(20rem,100%)] text-center bg-sev-orange text-white font-bold text-[clamp(1.25rem,3.5vw,1.5rem)] uppercase px-8 py-1.5">{children}</h2>
 );
+
+// Printed lists, as on the decks' print slides: letterhead, the list's name and print time; the preparer signs at the end.
+export function PrintHead({ title, note }) {
+  const s = useApi('/content/settings').data?.settings ?? {};
+  return (
+    <header className="print-only print-head mb-4">
+      <div className="flex items-center gap-3 border-b-2 border-sev-red pb-2">
+        <img src={s.logo || '/img/logo.png'} alt="" className="size-14 object-contain" />
+        <div className="leading-tight">
+          <p className="text-xl font-bold text-sev-red">{s.systemName || 'SEVER’S REALTY'}</p>
+          <p className="text-xs font-bold tracking-wide">DEVELOPMENT MANAGEMENT SYSTEM</p>
+        </div>
+        <p className="ml-auto text-right text-xs">{stamp()}</p>
+      </div>
+      <h1 className="mt-4 text-center text-lg font-bold uppercase tracking-wide">{title}</h1>
+      {note && <p className="text-center text-xs">{note}</p>}
+    </header>
+  );
+}
+export function PreparedBy() {
+  const { user } = useAuth();
+  return (
+    <div className="print-only prepared-by mt-12 ml-auto w-72 text-center text-sm">
+      <p className="text-left font-bold">PREPARED BY:</p>
+      <p className="mt-10 border-t border-black pt-1 font-bold uppercase">{fullName(user && { ...user, middleName: user.middleName?.length === 1 ? `${user.middleName}.` : user.middleName })}</p>
+      <p className="text-xs">{ROLE_NAMES[user?.role]}</p>
+    </div>
+  );
+}
 export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-red-600 font-semibold my-2">{children}</p> : null);
 export const DemoBox = ({ text }) => (text ? (
   <div className="my-3 border-2 border-yellow-500 bg-yellow-50 p-3 text-sm whitespace-pre-wrap">
@@ -117,19 +148,30 @@ export function SearchBar({ fields, onSearch }) {
 }
 
 // ---------- table ----------
-// cols: [{ key, label, render?(row) }]
+// cols: [{ key, label, render?(row), noPrint? }]. Phones get one card per row (sev-table in index.css).
 export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!' }) {
+  const hide = c => (c.noPrint ? 'no-print' : '');
+  const box = useRef(null);
+  // A list too wide for its space (one line per cell) turns into cards; it turns back once there is room.
+  useLayoutEffect(() => {
+    const el = box.current, t = el.firstChild;
+    const fit = () => { t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1); };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [rows]);
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+    <div ref={box} className="overflow-x-auto">
+      <table className="sev-table w-full border-collapse">
         <thead>
-          <tr>{cols.map(c => <th key={c.key ?? c.label} className="bg-sev-table text-white uppercase font-bold whitespace-nowrap px-2 py-2 border border-white">{c.label}</th>)}</tr>
+          <tr>{cols.map(c => <th key={c.key ?? c.label} className={`bg-sev-table text-white uppercase font-bold whitespace-nowrap border border-white ${hide(c)}`}>{c.label}</th>)}</tr>
         </thead>
         <tbody>
           {rows?.length ? rows.map((r, i) => (
             <tr key={r._id ?? i} onClick={onRow && (() => onRow(r))}
               className={`${i % 2 ? 'bg-sev-row-alt' : 'bg-sev-row'} ${onRow ? 'cursor-pointer hover:brightness-95' : ''} ${selected && selected === r._id ? '!bg-sky-200 font-bold' : ''}`}>
-              {cols.map(c => <td key={c.key ?? c.label} className="px-2 py-2 text-center whitespace-nowrap border border-white">{c.render ? c.render(r) : r[c.key]}</td>)}
+              {cols.map(c => <td key={c.key ?? c.label} data-label={c.label} className={`text-center whitespace-nowrap border border-white ${hide(c)}`}><span>{c.render ? c.render(r) : r[c.key]}</span></td>)}
             </tr>
           )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
         </tbody>

@@ -42,6 +42,25 @@
   .sev-search select, .sev-search input:not([type=date]) { @apply bg-sev-field border-0 rounded-md font-bold text-center min-w-32 py-1.5; }
   .sev-search input[type=date] { @apply bg-sev-field border-0 rounded-md py-1.5; }
   .sev-search select { width: 11rem; text-overflow: ellipsis; }
+
+  /* Lists: type and padding shrink with the window so every column stays on one line. */
+  .sev-table { font-size: clamp(0.75rem, 0.92vw, 0.875rem); }
+  .sev-table th, .sev-table td { padding: 0.55em 0.6em; }
+}
+
+/* A list that cannot fit (Table adds .stacked) shows each row as a card: column name beside each value, the first value as the card's red header. */
+@media screen {
+  .sev-table.stacked, .sev-table.stacked tbody, .sev-table.stacked tr { display: block; }
+  .sev-table.stacked { font-size: 0.875rem; }
+  .sev-table.stacked thead { display: none; }
+  .sev-table.stacked tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 0.75rem; }
+  .sev-table.stacked tr { border: 1px solid #b4bbd9; }
+  .sev-table.stacked td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; text-align: right; white-space: normal; border-width: 0 0 1px; }
+  .sev-table.stacked td::before { content: attr(data-label); font-weight: 700; text-transform: uppercase; text-align: left; font-size: 0.75rem; color: var(--color-sev-navy); }
+  .sev-table.stacked td:first-child { background: var(--color-sev-table); color: #fff; font-weight: 700; }
+  .sev-table.stacked td:first-child::before { color: #fff; }
+  .sev-table.stacked td:not([data-label]) { justify-content: center; }
+  .sev-table.stacked td:not([data-label])::before { content: none; }
 }
 
 /* Browser surfaces carry the palette too. */
@@ -50,9 +69,20 @@
 html { scrollbar-color: #8a8686 #ececec; }
 td { font-variant-numeric: tabular-nums; }
 
+/* A printed list is a landscape A4 report: letterhead, the table with its header row on every page, then the preparer. */
+@page list { size: A4 landscape; margin: 12mm 10mm; }
 @media print {
   .no-print { display: none !important; }
   .print-only { display: block !important; }
-  body { font-size: 12px; }
+  body { font-size: 10pt; }
+  main { max-width: none; padding: 0; }
+  main:has(.print-head) { page: list; }
+  .overflow-x-auto { overflow: visible; }
+  .sev-table { font-size: 8pt; }
+  .sev-table th, .sev-table td { padding: 3pt 3pt; }
+  .sev-table th, .sev-table tr { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sev-table thead { display: table-header-group; }
+  .sev-table tr, .prepared-by { break-inside: avoid; }
+  .print-head img, .print-head p { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 .print-only { display: none; }

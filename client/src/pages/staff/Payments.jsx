@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, toQuery, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Actions, Btn, ErrorText, Fact, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, Table,
-  date, fullName, peso, stamp, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
+  date, fullName, peso, PreparedBy, PrintHead, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
 
 const isLate = i => new Date(new Date(i.dueDate).toDateString()) < new Date(new Date().toDateString());
 
@@ -65,7 +65,7 @@ export function Dues() {
   return (
     <div>
       <ListTitle>List of Payment Due’s</ListTitle>
-      <div className="print-only text-center font-bold">LIST OF PAYMENT DUES – up to {month} · PREPARED BY: {fullName(user)} · {stamp()}</div>
+      <PrintHead title="List of Payment Due’s" note={`Due up to ${month}`} />
       <div className="flex flex-wrap items-center justify-between gap-x-6">
         <SearchBar onSearch={setFind} fields={[{ value: 'ownerId', label: 'OWNER ID' }, { value: 'name', label: 'OWNER NAME' },
           { value: 'unit', label: 'UNIT NAME' }, { value: 'dueDate', label: 'DUE DATE', kind: 'date' }]} />
@@ -78,9 +78,10 @@ export function Dues() {
         { key: 'frequency', label: 'Payment Frequency' }, { key: 'a', label: 'Amount Due', render: d => peso(d.amount) },
         { key: 'p', label: 'Penalty', render: d => (d.penalty ? peso(d.penalty) : '') }, { key: 't', label: 'Total Amount Due', render: d => peso(d.total) },
         { key: 'd', label: 'Due Date', render: d => <span className={d.penalty ? 'text-red-600 font-bold' : ''}>{date(d.dueDate)}</span> },
-        ...(user.role === 'accounting' ? [{ key: 'pay', label: 'Action', render: d => <Btn className="no-print" onClick={() => setPaying(d.owner)}>Pay</Btn> }] : []),
+        ...(user.role === 'accounting' ? [{ key: 'pay', label: 'Action', noPrint: true, render: d => <Btn onClick={() => setPaying(d.owner)}>Pay</Btn> }] : []),
       ]} />
       <p className="text-right font-bold mt-2">TOTAL: {peso(total)}</p>
+      <PreparedBy />
       <Actions><Btn onClick={() => window.print()}>Print</Btn></Actions>
       {paying && <PayMonthly ownerId={paying} onClose={() => { setPaying(null); state.reload(); }} />}
     </div>
@@ -96,7 +97,7 @@ export function Records() {
   return (
     <div>
       <ListTitle>List of Payments Record</ListTitle>
-      <div className="print-only text-center font-bold">PAYMENT RECORDS · PREPARED BY: {fullName(user)} · {stamp()}</div>
+      <PrintHead title="List of Payments Record" />
       <SearchBar onSearch={search} fields={[{ value: 'date', label: 'DATE OF PAYMENT', kind: 'date' }, { value: 'q', label: 'TRANSACTION ID / OWNER / NAME' }]} />
       <Loading state={state} />
       <Table rows={state.data?.payments} onRow={setOpen} cols={[
@@ -110,6 +111,7 @@ export function Records() {
         { key: 'd', label: 'Date of Payment', render: p => date(p.createdAt) },
       ]} />
       <p className="text-right font-bold mt-2">TOTAL: {peso(state.data?.total)}</p>
+      <PreparedBy />
       <Actions><Btn onClick={() => window.print()}>Print</Btn></Actions>
       {open && <TransactionDetails p={open} onClose={() => setOpen(null)} />}
     </div>

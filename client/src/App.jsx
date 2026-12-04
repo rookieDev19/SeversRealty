@@ -27,8 +27,8 @@ import MyHome from './pages/client/MyHome.jsx';
 function Header({ system }) {
   const s = useApi('/content/settings').data?.settings ?? {};
   return (
-    <header className="bg-sev-red text-white grid grid-cols-[6rem_1fr_6rem] items-center px-3 py-2 min-h-24" style={s.headerColor ? { backgroundColor: s.headerColor } : undefined}>
-      <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="size-20 object-contain" /></Link>
+    <header className="bg-sev-red text-white grid grid-cols-[3.5rem_1fr_3.5rem] sm:grid-cols-[6rem_1fr_6rem] items-center gap-2 px-3 py-2 sm:min-h-24" style={s.headerColor ? { backgroundColor: s.headerColor } : undefined}>
+      <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="size-14 sm:size-20 object-contain" /></Link>
       <div className="text-center font-bold leading-tight">
         <div className="text-[clamp(1.5rem,3.2vw,2.6rem)] tracking-wide">{s.systemName || 'SEVER’S REALTY'}</div>
         {system && <div className="text-[clamp(1rem,2.4vw,2rem)]">DEVELOPMENT MANAGEMENT SYSTEM</div>}

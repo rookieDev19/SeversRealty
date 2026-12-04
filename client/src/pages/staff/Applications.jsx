@@ -5,7 +5,7 @@ import { api, toQuery, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { UNIT_TYPES } from '../public/Units.jsx';
 import { Actions, Btn, ErrorText, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, StatusText, Table,
-  fullName, longDate, peso, stamp, toCentavos, useConfirm } from '../../ui.jsx';
+  fullName, longDate, peso, PreparedBy, PrintHead, toCentavos, useConfirm } from '../../ui.jsx';
 
 export const STATUSES = ['Pending', 'For Payment', 'Approved', 'Cancelled'];
 export const appCols = [
@@ -63,7 +63,7 @@ export default function Applications() {
   return (
     <div>
       <ListTitle>List of Applications</ListTitle>
-      <div className="print-only text-center font-bold">SEVER'S REALTY – LIST OF APPLICATIONS – {stamp()}</div>
+      <PrintHead title="List of Applications" />
       <SearchBar onSearch={setQuery} fields={[
         { value: 'appId', label: 'APPLICATION ID NO.' }, { value: 'applicationDate', label: 'APPLICATION DATE', kind: 'date' },
         { value: 'applicant', label: 'APPLICANT' }, { value: 'unitName', label: 'UNIT NAME' },
@@ -72,6 +72,7 @@ export default function Applications() {
       ]} />
       <Loading state={state} />
       <Table cols={appCols} rows={state.data?.applications} selected={sel?._id} onRow={a => { setSel(a); setOpen(a._id); }} />
+      <PreparedBy />
       <Actions>
         {user.role === 'liaison' && <Btn onClick={() => setAdding(true)}>Add</Btn>}
         {user.role === 'accounting' && <Btn disabled={sel?.status !== 'For Payment'} onClick={() => setPaying(sel)}>Pay</Btn>}
