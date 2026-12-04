@@ -138,6 +138,11 @@ const fee = await issueReceipt({ type: 'Transfer Fee', amount: transferFee, rece
   owner: mayumi._id, receivedBy: staff.liaison._id, remarks: 'Assumption Confirmed' });
 await backdate(fee, assumedOn);
 
+// Owners of more than one unit: Juan holds three, Maria two. Added last so the earlier owner IDs stay put.
+await homeowner(clients.juan, 'Zoya', 0, new Date('2026-05-03'), 6);
+await homeowner(clients.juan, 'Tanza', 0, new Date('2026-08-12'), 3, [2]);
+await homeowner(clients.maria, 'Zaria', 0, new Date('2026-04-20'), 7);
+
 await application(clients.mayumi, 'Zuri', 1, 'Pending', new Date('2026-10-15'));
 await application(clients.kidlat, 'Zyrell', 1, 'For Payment', new Date('2026-10-16'));
 await application(clients.sandro, 'Sheena', 0, 'Cancelled', new Date('2026-10-17'));
