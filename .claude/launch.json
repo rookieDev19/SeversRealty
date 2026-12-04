@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["--env-file-if-exists=server/.env", "server/src/index.js"],
+      "port": 4000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["client/node_modules/vite/bin/vite.js", "client", "--port", "5173"],
+      "port": 5173
+    }
+  ]
+}
