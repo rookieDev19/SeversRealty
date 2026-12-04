@@ -19,9 +19,11 @@ const AGREE = [
 // Filled in while assuming; the owner pop-up reads it back dated the day it was assumed.
 export function Agreement({ buyer, owner, liaison, on = new Date() }) {
   const today = longDate(on);
-  const sig = name => <p>Name: <b>{name}</b> &nbsp; Signature: ____________________ &nbsp; Date: {today}</p>;
+  // Each part keeps its blank on one line; on phones they stack instead of splitting.
+  const sig = name => <p className="flex flex-wrap gap-x-3"><span>Name: <b>{name}</b></span><span className="whitespace-nowrap">Signature: ______________</span><span className="whitespace-nowrap">Date: {today}</span></p>;
+  const blank = <p className="flex flex-wrap gap-x-3"><span className="whitespace-nowrap">Name: ______________</span><span className="whitespace-nowrap">Signature: __________</span></p>;
   return (
-    <div className="border-2 border-black p-6 my-4 bg-white text-sm leading-6">
+    <div className="border-2 border-black p-3 sm:p-6 my-4 bg-white text-sm leading-6">
       <h3 className="text-center font-bold text-lg">ASSUMPTION OF HOUSING AGREEMENT</h3>
       <p className="mt-3">I, <b>{buyer}</b>, of legal age, residing at {owner.house.model.location}, hereby agree to assume the rights, obligations,
         and responsibilities of the housing unit previously reserved/purchased by:</p>
@@ -32,8 +34,8 @@ export function Agreement({ buyer, owner, liaison, on = new Date() }) {
       <div className="grid md:grid-cols-2 gap-4 mt-4">
         <div><b>ASSUMING BUYER</b>{sig(buyer)}</div>
         <div><b>PREVIOUS OWNER/BUYER</b>{sig(fullName(owner.client))}</div>
-        <div><b>WITNESSES</b><p>Name: ____________________ Signature: __________</p><p>Name: ____________________ Signature: __________</p></div>
-        <div><b>APPROVED BY</b><p>Authorized Representative: {liaison}</p><p>Signature: ____________ Date: {today}</p></div>
+        <div><b>WITNESSES</b>{blank}{blank}</div>
+        <div><b>APPROVED BY</b><p>Authorized Representative: {liaison}</p><p className="flex flex-wrap gap-x-3"><span className="whitespace-nowrap">Signature: __________</span><span className="whitespace-nowrap">Date: {today}</span></p></div>
       </div>
     </div>
   );
@@ -91,7 +93,7 @@ export default function Assume() {
     <div className="w-full">
       <ListTitle>Assume Application Form</ListTitle>
       {!owner && <>
-        <form onSubmit={find} className="flex gap-2 items-end">
+        <form onSubmit={find} className="flex flex-wrap gap-2 items-end mb-3">
           <Field label="ENTER FIRST OWNER'S ID:"><input required value={ownerQ} onChange={e => setOwnerQ(e.target.value)} placeholder="OWN-0001" /></Field>
           <Btn type="submit">Search</Btn>
         </form>
@@ -102,7 +104,7 @@ export default function Assume() {
       </>}
 
       {owner && <div className="mb-4 border p-3 rounded">
-        <p><b>Assume From:</b> {fullName(owner.client)} ({owner.ownerId})</p>
+        <p><b>Assume From:</b> {fullName(owner.client)} <span className="whitespace-nowrap">({owner.ownerId})</span></p>
         <p><b>Unit:</b> {unitLabel(owner.house)} · <b>Price:</b> {peso(owner.price)} · <b>Remaining Balance:</b> {peso(owner.balance)}</p>
         {!buyer && <Btn color="grey" className="mt-2" onClick={() => setOwner(null)}>Change</Btn>}
       </div>}
