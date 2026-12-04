@@ -65,5 +65,7 @@ ownersRouter.get('/:id', staff, async (req, res) => {
   const owner = await Owner.findOne({ _id: req.params.id, ...ownRows(req) }).populate(POP);
   if (!owner) throw httpError(404, 'Not found');
   const payments = await Payment.find({ owner: owner._id }).sort({ createdAt: -1 });
-  res.json({ owner: summary(owner), payments });
+  // Every house this person owns or owned, oldest first: the pop-up's HOUSE AVAILED table.
+  const houses = await Owner.find({ client: owner.client._id }).populate(POP).sort({ purchaseDate: 1 });
+  res.json({ owner: summary(owner), payments, houses: houses.map(summary) });
 });

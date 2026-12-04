@@ -64,14 +64,16 @@ const UnitView = ({ m, house }) => (
 // Owner's info grid: small capital labels, as on the deck; smaller values on phones so two columns still fit.
 const INFO = 'grid grid-cols-2 sm:grid-cols-3 grid-flow-row-dense gap-3 [&>div>div:first-child]:uppercase [&>div>div:first-child]:text-xs max-sm:[&_.fact-v]:text-sm';
 
-// Staff: row click on a home owner opens HOUSE AVAILED; a house opens TRANSACTION HISTORY and its sub-views.
+// Staff: row click on a home owner opens HOUSE AVAILED with every house they own; a house opens its TRANSACTION HISTORY and sub-views.
 export default function OwnerView({ id, onClose }) {
-  const state = useApi(`/owners/${id}`);
+  const [cur, setCur] = useState(id); // the house (owner record) the history views are about
+  const state = useApi(`/owners/${cur}`);
   const [view, setView] = useState('availed');
   const back = to => <Actions><Btn onClick={() => setView(to)}>Back</Btn></Actions>;
   const title = t => <h4 className="mx-auto w-fit bg-sev-orange text-white font-bold text-lg px-6 py-1 mb-3">{t}</h4>;
-  if (!state.data) return <Modal open wide onClose={onClose} title="Home Owner"><Loading state={state} /></Modal>;
-  const { owner: o, payments } = state.data;
+  // useApi keeps the previous house while the next loads: wait for the one that was clicked.
+  if (state.data?.owner._id !== cur) return <Modal open wide onClose={onClose} title="Home Owner"><Loading state={state} /></Modal>;
+  const { owner: o, payments, houses } = state.data;
   const c = o.client;
   const m = o.house.model;
 
@@ -79,12 +81,14 @@ export default function OwnerView({ id, onClose }) {
     <Modal open wide onClose={onClose} title={fullName(c)}>
       {view === 'availed' && <>
         {title('HOUSE AVAILED')}
-        <Table rows={[o]} onRow={() => setView('history')} cols={[
-          { key: 'p', label: 'Property ID', render: () => m.homeId }, { key: 'l', label: 'Location', render: () => m.location },
-          { key: 't', label: 'Unit Type', render: () => m.unitType }, { key: 'a', label: 'Lot Area', render: () => `${m.lotArea} SQM` },
-          { key: 'm', label: 'Monthly Amortization', render: () => peso(o.schedule[0]?.amount) },
-          { key: 'r', label: 'Remaining Balance', render: () => peso(o.balance) },
-          { key: 's', label: 'Status', render: () => <b className={o.balance ? '' : 'text-sev-blue'}>{o.balance ? 'ON GOING' : 'FULLY PAID'}</b> }]} />
+        <Table rows={houses} onRow={h => { setCur(h._id); setView('history'); }} cols={[
+          { key: 'p', label: 'Property ID', render: h => h.house.model.homeId },
+          { key: 'l', label: 'Location', render: h => h.house.model.location },
+          { key: 't', label: 'Unit Type', render: h => h.house.model.unitType }, { key: 'a', label: 'Lot Area', render: h => `${h.house.model.lotArea} SQM` },
+          { key: 'm', label: 'Monthly Amortization', render: h => peso(h.schedule[0]?.amount) },
+          { key: 'r', label: 'Remaining Balance', render: h => peso(h.balance) },
+          { key: 's', label: 'Status', render: h => h.accountState === 'Inactive' ? <b className="text-gray-600">TRANSFERRED</b>
+            : <b className={h.balance ? '' : 'text-sev-blue'}>{h.balance ? 'ON GOING' : 'FULLY PAID'}</b> }]} />
         <Actions><Btn onClick={() => setView('info')}>Owner's Info</Btn><Btn onClick={onClose}>Close</Btn></Actions>
       </>}
       {view === 'history' && <>

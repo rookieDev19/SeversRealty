@@ -27,6 +27,12 @@ test('pay covers oldest installments first and balance drops', async () => {
   assert.equal(o.balance, 645_000_00 - 2 * INSTALLMENT);
   assert.equal(o.totalPaid, 2 * INSTALLMENT);
   assert.deepEqual(o.schedule.slice(0, 3).map(i => i.status), ['paid', 'paid', 'due']);
+
+  // A second house for the same person: either record lists both, oldest first.
+  const { _id, ownerId, ...rest } = await Owner.findById(id).lean();
+  const second = await Owner.create({ ...rest, ownerId: `OWN-T${n}`, purchaseDate: new Date(Date.now() + 86400000) });
+  const both = (await manager.get(`/api/owners/${second._id}`)).body.houses.map(h => h._id);
+  assert.deepEqual(both, [id, String(second._id)]);
 });
 
 test('late installment adds 3% penalty; received below total → 400', async () => {
