@@ -26,7 +26,7 @@ export default function Login() {
     } catch (x) { setErr(x.message); }
   };
   return (
-    <Modal open dark onClose={() => go('/')} title="Severs Realty Login">
+    <Modal open dark narrow onClose={() => go('/')} title="Severs Realty Login">
       <form onSubmit={submit} className="grid gap-4 [&_input]:text-black [&_p[role=alert]]:text-red-300">
         <Field label={forgot ? 'Enter your Email Address:' : 'Email Address:'}>
           <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />

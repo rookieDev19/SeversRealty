@@ -209,7 +209,7 @@ export const StatusText = ({ s }) => {
 };
 
 // ---------- dialogs ----------
-export function Modal({ open, onClose, title, children, wide, dark }) {
+export function Modal({ open, onClose, title, children, wide, narrow, dark }) {
   const ref = useRef(null);
   useEffect(() => {
     const d = ref.current;
@@ -217,7 +217,7 @@ export function Modal({ open, onClose, title, children, wide, dark }) {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} className={`m-auto rounded p-0 max-h-[92vh] ${wide ? 'w-[min(1000px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+    <dialog ref={ref} onClose={onClose} className={`m-auto rounded p-0 max-h-[92vh] ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
       {open && <>
         <div className="sticky top-0 z-10 flex items-center bg-sev-table text-white">
           <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>
