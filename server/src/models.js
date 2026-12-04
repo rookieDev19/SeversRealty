@@ -120,6 +120,7 @@ export const Owner = model('Owner', new Schema({
   },
   assumedFrom: ref('Owner'),
   transferFee: Number,
+  approvedBy: ref('User'), // the liaison who approved an assumption
 }, { timestamps: true }));
 
 export const Payment = model('Payment', new Schema({

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { UnitFacts } from '../public/UnitDetails.jsx';
 import { Agreement } from './Assume.jsx';
-import { ADDR, Actions, Btn, Carousel, Fact, Loading, Modal, Photo, StatusText, Table, date, fullName, longDate, peso } from '../../ui.jsx';
+import { ADDR, Actions, Btn, Carousel, Fact, Loading, Modal, Photo, StatusText, Table, ageOf, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
 
 const ordinal = d => `${d}${['th', 'st', 'nd', 'rd'][d % 10 > 3 || [11, 12, 13].includes(d % 100) ? 0 : d % 10]}`;
 
@@ -61,6 +61,9 @@ const UnitView = ({ m, house }) => (
   <div className="bg-[#a6a6a6] p-4 grid md:grid-cols-2 gap-4 [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={house} /></div>
 );
 
+// Owner's info grid: small capital labels, as on the deck.
+const INFO = 'grid grid-cols-2 sm:grid-cols-3 gap-3 [&>div>div:first-child]:uppercase [&>div>div:first-child]:text-xs';
+
 // Staff: row click on a home owner opens HOUSE AVAILED; a house opens TRANSACTION HISTORY and its sub-views.
 export default function OwnerView({ id, onClose }) {
   const state = useApi(`/owners/${id}`);
@@ -101,8 +104,7 @@ export default function OwnerView({ id, onClose }) {
           <Fact label="Price:">{peso(o.price)}</Fact><Fact label="Years to Pay:">{o.yearsToPay}</Fact>
         </div>
         <h4 className="text-center font-bold mt-4">ASSUMPTION AGREEMENT</h4>
-        {/* The approving liaison is not stored, so that line stays blank. */}
-        <div className="max-h-80 overflow-auto"><Agreement buyer={fullName(c)} owner={{ ...o.assumedFrom, house: o.house }} liaison="__________" on={o.purchaseDate} /></div>
+        <div className="max-h-80 overflow-auto"><Agreement buyer={fullName(c)} owner={{ ...o.assumedFrom, house: o.house }} liaison={o.approvedBy ? fullName(o.approvedBy) : '__________'} on={o.purchaseDate} /></div>
         {back('history')}
       </>}
       {view === 'unit' && <><UnitView m={m} house={o.house} />{back('history')}</>}
@@ -119,10 +121,21 @@ export default function OwnerView({ id, onClose }) {
       {view === 'info' && <>
         <h4 className="text-center font-bold bg-gray-300 py-1 mb-3">HOME OWNER'S INFO</h4>
         <div className="mb-3"><Photo file={o.application?.photo} alt={fullName(c)} /></div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 [&>div>div:first-child]:uppercase [&>div>div:first-child]:text-xs">
+        <div className={INFO}>
           <Fact label="Last Name:">{c.lastName}</Fact><Fact label="First Name:">{c.firstName}</Fact><Fact label="Middle Name:">{c.middleName}</Fact>
           <Fact label="Sex:">{c.sex}</Fact><Fact label="Citizenship:">{c.citizenship}</Fact><Fact label="Date of Birth:">{date(c.birthdate)}</Fact>
           <Fact label="Marital Status:">{c.maritalStatus}</Fact><Fact label="Email Address:">{c.email}</Fact><Fact label="Phone No.:">{c.phone1}</Fact>
+          <Fact label="Age:">{ageOf(c.birthdate)}</Fact><Fact label="Phone No. 2:">{c.phone2}</Fact><Fact label="Employment Status:">{c.employmentStatus}</Fact>
+          <Fact label="Occupation:">{c.occupation}</Fact><Fact label="Employer/Organization:">{c.employer}</Fact>
+          <Fact label="Monthly Income:">{c.monthlyIncome ? peso(c.monthlyIncome * 100) : ''}</Fact>
+          <Fact label="Current Address:" className={`sm:col-span-full ${ADDR}`}>{c.currentAddress}</Fact>
+          <Fact label="Permanent Address:" className={`sm:col-span-full ${ADDR}`}>{c.permanentAddress}</Fact>
+        </div>
+        <h4 className="text-center font-bold bg-gray-300 py-1 my-3">OWNERSHIP</h4>
+        <div className={INFO}>
+          <Fact label="Owner ID:">{o.ownerId}</Fact><Fact label="Home Unit:">{unitLabel(o.house)}</Fact><Fact label="Type of Ownership:">{o.ownershipType}</Fact>
+          <Fact label="Date Acquired:">{date(o.purchaseDate)}</Fact><Fact label="Account State:">{o.accountState}</Fact>
+          <Fact label="Assumed From:">{o.assumedFrom ? fullName(o.assumedFrom.client) : '—'}</Fact>
         </div>
         {back('availed')}
       </>}

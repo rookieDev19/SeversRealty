@@ -6,7 +6,7 @@ import { escapeRegex, dateRange } from './users.js';
 const POP = [{ path: 'client', select: '-passwordHash' },
   { path: 'house', populate: { path: 'model', populate: { path: 'phase' } } },
   { path: 'assumedFrom', select: 'ownerId client', populate: { path: 'client', select: 'firstName middleName lastName' } },
-  { path: 'application', select: 'photo' }];
+  { path: 'application', select: 'photo' }, { path: 'approvedBy', select: 'firstName middleName lastName' }];
 
 // Balance, total paid and full-payment date are always computed from the schedule, never stored.
 export function summary(owner) {

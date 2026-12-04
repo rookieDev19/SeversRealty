@@ -99,6 +99,7 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   assert.equal(r.status, 201);
   const fresh = await Owner.findById(r.body.owner._id);
   assert.equal(fresh.ownershipType, 'Assumed');
+  assert.ok(fresh.approvedBy, 'the approving liaison is saved for the agreement');
   assert.equal(fresh.schedule.length, 9);
   assert.equal(fresh.schedule.reduce((a, i) => a + i.amount, 0), 645_000_00 - 3 * INSTALLMENT);
   assert.equal((await Owner.findById(id)).accountState, 'Inactive');

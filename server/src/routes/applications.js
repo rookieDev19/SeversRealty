@@ -169,7 +169,7 @@ applicationsRouter.post('/assume', liaison, async (req, res) => {
     created = !buyer.user && user;
     const owner = await createOwner({ client: user._id, house: old.house._id, model: old.house.model,
       schedule: remaining.map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, status: 'due' })),
-      extra: { ownershipType: 'Assumed', assumedFrom: old._id, transferFee: fee, price: old.price, reservationFee: old.reservationFee,
+      extra: { ownershipType: 'Assumed', assumedFrom: old._id, transferFee: fee, approvedBy: req.user._id, price: old.price, reservationFee: old.reservationFee,
         frequency: old.frequency, yearsToPay: old.yearsToPay } });
     const payment = await issueReceipt({ type: 'Transfer Fee', amount: fee, received, client: user._id, owner: owner._id,
       receivedBy: req.user._id, remarks: 'Assumption Confirmed', method: req.body.paymentMethod || 'Cash' });

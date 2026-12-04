@@ -132,7 +132,7 @@ await sandro.updateOne({ accountState: 'Inactive' });
 const assumedOn = new Date('2026-09-20'), transferFee = 10_000_00;
 const mayumi = await createOwner({ client: clients.mayumi._id, house: sandro.house, model: models.Sheena, start: assumedOn,
   schedule: sandro.schedule.filter(i => i.status === 'due').map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, status: 'due' })),
-  extra: { ownershipType: 'Assumed', assumedFrom: sandro._id, transferFee, price: sandro.price, reservationFee: sandro.reservationFee,
+  extra: { ownershipType: 'Assumed', assumedFrom: sandro._id, transferFee, approvedBy: staff.liaison._id, price: sandro.price, reservationFee: sandro.reservationFee,
     frequency: sandro.frequency, yearsToPay: sandro.yearsToPay } });
 const fee = await issueReceipt({ type: 'Transfer Fee', amount: transferFee, received: transferFee, client: clients.mayumi._id,
   owner: mayumi._id, receivedBy: staff.liaison._id, remarks: 'Assumption Confirmed' });
