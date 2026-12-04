@@ -101,7 +101,12 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   const token = await otpToken(liaison, 'assume1@t.l');
   const body = { ownerId: id, otpToken: token, transferFee: 500_00, received: 500_00,
     form: { firstName: 'James', lastName: 'Kurosaki' } };
-  const r = await liaison.post('/api/applications/assume').send(body);
+  // The signed agreement's photo is required; without it nothing changes.
+  const unsigned = await liaison.post('/api/applications/assume').send(body);
+  assert.equal(unsigned.status, 400);
+  assert.equal((await Owner.findById(id)).accountState, 'Active');
+  const r = await liaison.post('/api/applications/assume').field('ownerId', id).field('otpToken', token).field('transferFee', '50000')
+    .field('received', '50000').field('form', JSON.stringify(body.form)).attach('agreement', PNG, { filename: 'signed.png', contentType: 'image/png' });
   assert.equal(r.status, 201);
   const fresh = await Owner.findById(r.body.owner._id);
   assert.equal(fresh.ownershipType, 'Assumed');

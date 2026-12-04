@@ -162,6 +162,7 @@ applicationsRouter.post('/assume', liaison, requirements.fields([{ name: 'photo'
   const fee = Math.round(Number(req.body.transferFee)), received = Math.round(Number(req.body.received));
   if (!(fee >= 0)) throw httpError(400, 'Enter the transfer fee.');
   if (!(received >= fee)) throw httpError(400, 'INSUFFICIENT AMOUNT!');
+  if (!req.files?.agreement) throw httpError(400, 'Attach a photo of the signed assumption agreement.');
   const buyer = await resolveClient(req.body);
   if (buyer.user?._id.equals(old.client)) throw httpError(400, 'The assuming buyer must be a different person.');
   if (!await Owner.findOneAndUpdate({ _id: old._id, accountState: 'Active' }, { accountState: 'Inactive' }))

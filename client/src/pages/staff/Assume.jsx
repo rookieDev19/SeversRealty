@@ -65,6 +65,7 @@ export default function Assume() {
   const buyerName = buyer?.existingUser ? fullName(buyer.existingUser) : fullName(form);
   const submit = async e => {
     e.preventDefault();
+    if (!signed) return setErr('Attach a photo of the signed assumption agreement.');
     if (!await ask('Are you sure you want to submit this Assumption Form?')) return;
     try {
       const fd = new FormData();
@@ -132,7 +133,7 @@ export default function Assume() {
           {/* As on the decks: print, have both parties sign, then attach a photo of the signed copy. */}
           <div className="no-print flex flex-wrap gap-4 items-end">
             <Btn color="navy" onClick={() => window.print()}>Print Agreement</Btn>
-            <Field label="Signed agreement (photo or scan):"><input type="file" accept="image/jpeg,image/png" onChange={e => setSigned(e.target.files[0])} /></Field>
+            <Field label="Signed agreement (photo or scan, required):"><input type="file" accept="image/jpeg,image/png" onChange={e => { setSigned(e.target.files[0]); setErr(''); }} /></Field>
             <TakePhoto onPhoto={setSigned} />
             {signed && <img src={URL.createObjectURL(signed)} alt="Signed agreement" className="h-24 border" />}
           </div>
