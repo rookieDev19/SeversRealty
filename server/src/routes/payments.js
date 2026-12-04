@@ -1,9 +1,84 @@
-import { Payment, nextId } from '../models.js';
+import { Router } from 'express';
+import { Payment, Owner, User, nextId, fullName } from '../models.js';
+import { requireRole, httpError, ownRows } from '../auth.js';
+import { penaltyFor, dueItems } from '../money.js';
+import { escapeRegex, dateRange } from './users.js';
 
-export async function issueReceipt({ type, amount, penalty = 0, received, client, owner, application, installments, receivedBy, remarks }) {
+export async function issueReceipt({ trxId, type, amount, penalty = 0, received, client, owner, application, installments, receivedBy, remarks }) {
   return Payment.create({
-    trxId: await nextId('trx', 'TRX-', 4), receiptNo: await nextId('receipt', '', 6),
+    trxId: trxId ?? await nextId('trx', 'TRX-', 4), receiptNo: await nextId('receipt', '', 6),
     type, amount, penalty, received, change: received - amount - penalty,
     client, owner, application, installments, receivedBy, remarks,
   });
 }
+
+const OWNER_POP = [{ path: 'client', select: 'firstName middleName lastName email' },
+  { path: 'house', populate: { path: 'model', select: 'name unitType' } }];
+
+export const paymentsRouter = Router();
+const money = requireRole('it_admin', 'admin_manager', 'accounting');
+
+paymentsRouter.get('/dues', money, async (req, res) => {
+  const [y, m] = String(req.query.month ?? '').split('-').map(Number);
+  const now = new Date();
+  const end = y && m ? new Date(y, m, 0, 23, 59, 59) : new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  const owners = await Owner.find({ accountState: 'Active', schedule: { $elemMatch: { status: 'due', dueDate: { $lte: end } } } }).populate(OWNER_POP);
+  const dues = owners.flatMap(o => dueItems(o.schedule, end).map(i => {
+    const penalty = penaltyFor(i, now);
+    return { owner: o.id, ownerId: o.ownerId, name: fullName(o.client), unit: `${o.house.model.name} ${o.house.code}`,
+      no: i.no, dueDate: i.dueDate, amount: i.amount, penalty, total: i.amount + penalty };
+  })).sort((a, b) => a.dueDate - b.dueDate);
+  res.json({ dues });
+});
+
+paymentsRouter.post('/pay', requireRole('accounting'), async (req, res) => {
+  const owner = await Owner.findOne({ _id: req.body.ownerId, accountState: 'Active' });
+  if (!owner) throw httpError(409, 'This homeowner account is not active.');
+  const count = Math.max(1, Math.floor(Number(req.body.count) || 1));
+  const items = owner.schedule.filter(i => i.status === 'due').slice(0, count);
+  if (!items.length) throw httpError(409, 'Nothing left to pay. This home is fully paid.');
+  const now = new Date();
+  const amount = items.reduce((a, i) => a + i.amount, 0);
+  const penalty = items.reduce((a, i) => a + penaltyFor(i, now), 0);
+  const received = Math.round(Number(req.body.received));
+  if (!(received >= amount + penalty)) throw httpError(400, 'INSUFFICIENT AMOUNT!');
+
+  // shortcut: no transaction; a crash between this update and the receipt leaves items paid without a record.
+  // Use a transaction if this ever runs on a replica set or Atlas.
+  const nos = items.map(i => i.no);
+  const trxId = await nextId('trx', 'TRX-', 4);
+  const r = await Owner.updateOne(
+    { _id: owner._id, accountState: 'Active', $and: nos.map(no => ({ schedule: { $elemMatch: { no, status: 'due' } } })) },
+    { $set: { 'schedule.$[i].status': 'paid', 'schedule.$[i].paidAt': now, 'schedule.$[i].trxId': trxId } },
+    { arrayFilters: [{ 'i.no': { $in: nos } }] });
+  if (!r.modifiedCount) throw httpError(409, 'These installments were already paid.');
+  const payment = await issueReceipt({ trxId, type: 'Monthly Amortization', amount, penalty, received, client: owner.client,
+    owner: owner._id, installments: nos, receivedBy: req.user._id, remarks: penalty ? 'With Penalty' : 'On time' });
+  res.json({ payment });
+});
+
+const PAY_POP = [{ path: 'client', select: 'firstName middleName lastName email' }, { path: 'receivedBy', select: 'firstName lastName' },
+  { path: 'owner', select: 'ownerId house', populate: { path: 'house', populate: { path: 'model', select: 'name unitType' } } },
+  { path: 'application', select: 'appId' }];
+
+paymentsRouter.get('/', requireRole(), async (req, res) => {
+  const { q, from, to } = req.query;
+  const filter = ownRows(req);
+  if (req.user.role === 'liaison') throw httpError(403, 'You do not have access to this.');
+  if (from || to) filter.createdAt = dateRange(from, to);
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    const clients = await User.find({ $or: [{ firstName: rx }, { lastName: rx }] }, '_id');
+    const owners = await Owner.find({ ownerId: rx }, '_id');
+    filter.$or = [{ trxId: rx }, { receiptNo: rx }, { client: { $in: clients } }, { owner: { $in: owners } }];
+  }
+  if (req.query.owner) filter.owner = req.query.owner;
+  const payments = await Payment.find(filter).populate(PAY_POP).sort({ createdAt: -1 });
+  res.json({ payments, total: payments.reduce((a, p) => a + p.amount + p.penalty, 0) });
+});
+
+paymentsRouter.get('/:trxId', requireRole(), async (req, res) => {
+  const payment = await Payment.findOne({ trxId: req.params.trxId, ...ownRows(req) }).populate(PAY_POP);
+  if (!payment) throw httpError(404, 'Not found');
+  res.json({ payment });
+});

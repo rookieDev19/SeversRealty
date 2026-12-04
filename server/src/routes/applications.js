@@ -6,7 +6,7 @@ import { requireRole, httpError, signToken, verifyToken, ownRows } from '../auth
 import { requirements, verifyMagic, UPLOAD_DIR } from '../upload.js';
 import { sendMail } from '../mail.js';
 import { buildSchedule } from '../money.js';
-import { createAccount, escapeRegex, pick } from './users.js';
+import { createAccount, escapeRegex, pick, dateRange } from './users.js';
 import { issueReceipt } from './payments.js';
 
 const FORM = ['firstName', 'middleName', 'lastName', 'sex', 'birthdate', 'citizenship', 'maritalStatus', 'phone1', 'phone2',
@@ -149,15 +149,43 @@ applicationsRouter.post('/:id/reservation-payment', requireRole('accounting'), a
   res.json({ payment, owner });
 });
 
+// --- Assumption of a unit (liaison) ------------------------------------------
+applicationsRouter.post('/assume', liaison, async (req, res) => {
+  const old = await Owner.findOne({ _id: req.body.ownerId, accountState: 'Active' }).populate({ path: 'house', populate: 'model' });
+  if (!old) throw httpError(409, 'This homeowner account is not active.');
+  const remaining = old.schedule.filter(i => i.status === 'due');
+  if (!remaining.length) throw httpError(400, 'This home is fully paid and cannot be assumed.');
+  const fee = Math.round(Number(req.body.transferFee)), received = Math.round(Number(req.body.received));
+  if (!(fee >= 0)) throw httpError(400, 'Enter the transfer fee.');
+  if (!(received >= fee)) throw httpError(400, 'INSUFFICIENT AMOUNT!');
+  const buyer = await resolveClient(req.body);
+  if (buyer.user?._id.equals(old.client)) throw httpError(400, 'The assuming buyer must be a different person.');
+  if (!await Owner.findOneAndUpdate({ _id: old._id, accountState: 'Active' }, { accountState: 'Inactive' }))
+    throw httpError(409, 'This homeowner account is not active.');
+  let created;
+  try {
+    const { user, demo } = buyer.user ? { user: buyer.user, demo: null }
+      : await createAccount({ ...pick(req.body.form ?? {}, FORM), email: buyer.email }, 'client');
+    created = !buyer.user && user;
+    const owner = await createOwner({ client: user._id, house: old.house._id, model: old.house.model,
+      schedule: remaining.map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, status: 'due' })),
+      extra: { ownershipType: 'Assumed', assumedFrom: old._id, transferFee: fee, price: old.price, reservationFee: old.reservationFee,
+        frequency: old.frequency, yearsToPay: old.yearsToPay } });
+    const payment = await issueReceipt({ type: 'Transfer Fee', amount: fee, received, client: user._id, owner: owner._id,
+      receivedBy: req.user._id, remarks: 'Assumption Confirmed' });
+    res.status(201).json({ owner, payment, demo });
+  } catch (err) {
+    await Owner.updateOne({ _id: old._id }, { accountState: 'Active' });
+    if (created) await User.deleteOne({ _id: created._id });
+    throw err;
+  }
+});
+
 // --- Read ----------------------------------------------------------------------
 async function houseIdsFor(field, q) {
   const key = field === 'unitName' ? 'name' : 'unitType';
   const models = await UnitModel.find({ [key]: new RegExp(escapeRegex(q), 'i') }, '_id');
   return (await House.find({ model: { $in: models } }, '_id')).map(h => h._id);
-}
-
-export function dateRange(from, to) {
-  return { ...(from && { $gte: new Date(from) }), ...(to && { $lte: new Date(`${to}T23:59:59`) }) };
 }
 
 applicationsRouter.get('/', requireRole(), async (req, res) => {

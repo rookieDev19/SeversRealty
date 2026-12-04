@@ -7,7 +7,8 @@ import { sendMail } from '../mail.js';
 const EDITABLE = ['firstName', 'middleName', 'lastName', 'sex', 'birthdate', 'citizenship', 'maritalStatus',
   'phone1', 'phone2', 'currentAddress', 'permanentAddress', 'email'];
 export const pick = (body, keys) => Object.fromEntries(keys.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
-export const escapeRegex = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const dateRange = (from, to) => ({ ...(from && { $gte: new Date(from) }), ...(to && { $lte: new Date(`${to}T23:59:59`) }) });
+export const escapeRegex =s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export async function createAccount(fields, role) {
   const temp = tempPassword();
