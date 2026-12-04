@@ -70,11 +70,14 @@ const MODELS = [
   ['Nova', 'Triplex', 3, 1_350_000, 17_000, 30, 'nova.jpg', '2026-10-01', 2, 1, 2, 80, 72, 3],
   ['Sora', 'Triplex', 3, 1_400_000, 20_000, 30, 'sora.jpg', '2026-10-15', 3, 2, 2, 85, 78, 3],
 ];
+// Interior photos from the decks (client/public/img/rooms): a living room, one bedroom per bedroom (up to 4), the patio on two storeys.
+const rooms = (beds, storeys, n) => [`living-room-${n % 2 + 1}`, ...Array.from({ length: Math.min(beds, 4) }, (_, b) => `bedroom-${(n + b) % 4 + 1}`),
+  ...(storeys > 1 ? ['patio'] : [])].map(f => `/img/rooms/${f}.jpg`);
 const models = {}, houses = {};
 for (const [name, unitType, ph, price, fee, years, photo, built, bedrooms, bathrooms, storeys, lotArea, floorArea, count] of MODELS) {
   const m = await UnitModel.create({ homeId: await nextId('home', 'HOME00101', 2), name, unitType, phase: phases[ph], location: `Phase ${ph}, Pagadian City, Zamboanga Del Sur`,
     price: peso(price), reservationFee: peso(fee), yearsToPay: years, paymentFrequency: 'Monthly', dateBuilt: new Date(built),
-    photos: [`/img/${photo}`], bedrooms, bathrooms, storeys, lotArea, floorArea });
+    photos: [`/img/${photo}`, ...rooms(bedrooms, storeys, Object.keys(models).length)], bedrooms, bathrooms, storeys, lotArea, floorArea });
   models[name] = m;
   const prefix = name[0].toUpperCase() + (name.includes('Duplex') ? 'D' : '');
   houses[name] = [];

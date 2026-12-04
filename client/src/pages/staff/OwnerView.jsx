@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { UnitFacts } from '../public/UnitDetails.jsx';
-import { ADDR, Actions, Btn, Carousel, Fact, Loading, Modal, StatusText, Table, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
+import { Agreement } from './Assume.jsx';
+import { ADDR, Actions, Btn, Carousel, Fact, Loading, Modal, Photo, StatusText, Table, date, fullName, longDate, peso } from '../../ui.jsx';
 
 const ordinal = d => `${d}${['th', 'st', 'nd', 'rd'][d % 10 > 3 || [11, 12, 13].includes(d % 100) ? 0 : d % 10]}`;
 
@@ -36,13 +37,12 @@ export function Schedule({ o }) {
     <div>
       <h4 className="text-center font-bold">AMORTIZATION SCHEDULE</h4>
       <div className="flex justify-end my-2">
-        <select aria-label="Year" value={year} onChange={e => setYear(Number(e.target.value))} className="bg-gray-300 font-bold">{years.map(y => <option key={y}>{y}</option>)}</select>
+        <select aria-label="Year" value={year} onChange={e => setYear(Number(e.target.value))} className="bg-sev-field rounded-md px-3 py-1 font-bold">{years.map(y => <option key={y}>{y}</option>)}</select>
       </div>
-      <Table rows={rows.map(i => ({ ...i, _id: i.no }))} cols={[
+      <div className="[&_th]:bg-sev-orange"><Table rows={rows.map(i => ({ ...i, _id: i.no }))} cols={[
         { key: 'd', label: 'Date', render: i => date(i.dueDate) }, { key: 'a', label: 'Amount', render: i => peso(i.amount) },
         { key: 'b', label: 'Balance', render: i => peso(o.schedule.filter(x => x.no > i.no).reduce((a, x) => a + x.amount, 0)) },
-        { key: 's', label: 'Status', render: i => <StatusText s={i.status === 'paid' ? 'PAID' : i.status.toUpperCase()} /> },
-      ]} />
+      ]} /></div>
     </div>
   );
 }
@@ -56,8 +56,9 @@ function History({ payments }) {
   ]} />;
 }
 
+// The deck's VIEW UNIT: light grey panel, dark value boxes.
 const UnitView = ({ m, house }) => (
-  <div className="bg-gray-500 text-white p-4 grid md:grid-cols-2 gap-4"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={house} /></div>
+  <div className="bg-[#a6a6a6] p-4 grid md:grid-cols-2 gap-4 [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={house} /></div>
 );
 
 // Staff: row click on a home owner opens HOUSE AVAILED; a house opens TRANSACTION HISTORY and its sub-views.
@@ -65,6 +66,7 @@ export default function OwnerView({ id, onClose }) {
   const state = useApi(`/owners/${id}`);
   const [view, setView] = useState('availed');
   const back = to => <Actions><Btn onClick={() => setView(to)}>Back</Btn></Actions>;
+  const title = t => <h4 className="mx-auto w-fit bg-sev-orange text-white font-bold text-lg px-6 py-1 mb-3">{t}</h4>;
   if (!state.data) return <Modal open wide onClose={onClose} title="Home Owner"><Loading state={state} /></Modal>;
   const { owner: o, payments } = state.data;
   const c = o.client;
@@ -73,33 +75,34 @@ export default function OwnerView({ id, onClose }) {
   return (
     <Modal open wide onClose={onClose} title={fullName(c)}>
       {view === 'availed' && <>
-        <h4 className="mx-auto w-fit bg-sev-orange text-white font-bold text-lg px-6 py-1 mb-3">HOUSE AVAILED</h4>
+        {title('HOUSE AVAILED')}
         <Table rows={[o]} onRow={() => setView('history')} cols={[
           { key: 'p', label: 'Property ID', render: () => m.homeId }, { key: 'l', label: 'Location', render: () => m.location },
           { key: 't', label: 'Unit Type', render: () => m.unitType }, { key: 'a', label: 'Lot Area', render: () => `${m.lotArea} SQM` },
           { key: 'm', label: 'Monthly Amortization', render: () => peso(o.schedule[0]?.amount) },
           { key: 'r', label: 'Remaining Balance', render: () => peso(o.balance) },
-          { key: 's', label: 'Status', render: () => <span className="font-bold text-sev-blue">{o.balance ? 'ON GOING' : 'FULLY PAID'}</span> }]} />
-        <p className="text-center text-sm mt-1">Click the house to see its transaction history.</p>
+          { key: 's', label: 'Status', render: () => <b className={o.balance ? '' : 'text-sev-blue'}>{o.balance ? 'ON GOING' : 'FULLY PAID'}</b> }]} />
         <Actions><Btn onClick={() => setView('info')}>Owner's Info</Btn><Btn onClick={onClose}>Close</Btn></Actions>
       </>}
       {view === 'history' && <>
-        <h4 className="mx-auto w-fit bg-sev-orange text-white font-bold text-lg px-6 py-1 mb-3">TRANSACTION HISTORY</h4>
+        {title('TRANSACTION HISTORY')}
         <History payments={payments} />
-        <Actions>
+        <div className="no-print flex flex-wrap justify-end gap-3 mt-4">
           {o.assumedFrom && <Btn onClick={() => setView('assume')}>View Assume Details</Btn>}
           <Btn onClick={() => setView('unit')}>View Unit</Btn>
           <Btn onClick={() => setView('land')}>Land Title</Btn>
           <Btn onClick={() => setView('schedule')}>Amortization Schedule</Btn>
-        </Actions>
+        </div>
         {back('availed')}
       </>}
       {view === 'assume' && <>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Fact label="Unit Name:">{m.name} {m.unitType}</Fact><Fact label="Original Owner:">{fullName(o.assumedFrom.client)} ({o.assumedFrom.ownerId})</Fact>
+          <Fact label="Unit Name:">{m.name} {m.unitType}</Fact><Fact label="Original Owner:">{fullName(o.assumedFrom.client)}</Fact>
           <Fact label="Price:">{peso(o.price)}</Fact><Fact label="Years to Pay:">{o.yearsToPay}</Fact>
-          <Fact label="Transfer Fee:">{peso(o.transferFee)}</Fact><Fact label="Date Assumed:">{longDate(o.purchaseDate)}</Fact>
         </div>
+        <h4 className="text-center font-bold mt-4">ASSUMPTION AGREEMENT</h4>
+        {/* The approving liaison is not stored, so that line stays blank. */}
+        <div className="max-h-80 overflow-auto"><Agreement buyer={fullName(c)} owner={{ ...o.assumedFrom, house: o.house }} liaison="__________" on={o.purchaseDate} /></div>
         {back('history')}
       </>}
       {view === 'unit' && <><UnitView m={m} house={o.house} />{back('history')}</>}
@@ -115,11 +118,11 @@ export default function OwnerView({ id, onClose }) {
       {view === 'schedule' && <><Schedule o={o} />{back('history')}</>}
       {view === 'info' && <>
         <h4 className="text-center font-bold bg-gray-300 py-1 mb-3">HOME OWNER'S INFO</h4>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="mb-3"><Photo file={o.application?.photo} alt={fullName(c)} /></div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 [&>div>div:first-child]:uppercase [&>div>div:first-child]:text-xs">
           <Fact label="Last Name:">{c.lastName}</Fact><Fact label="First Name:">{c.firstName}</Fact><Fact label="Middle Name:">{c.middleName}</Fact>
           <Fact label="Sex:">{c.sex}</Fact><Fact label="Citizenship:">{c.citizenship}</Fact><Fact label="Date of Birth:">{date(c.birthdate)}</Fact>
           <Fact label="Marital Status:">{c.maritalStatus}</Fact><Fact label="Email Address:">{c.email}</Fact><Fact label="Phone No.:">{c.phone1}</Fact>
-          <Fact label="Owner ID:">{o.ownerId}</Fact><Fact label="Unit:">{unitLabel(o.house)}</Fact><Fact label="Account State:">{o.accountState}</Fact>
         </div>
         {back('availed')}
       </>}

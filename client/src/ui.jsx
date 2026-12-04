@@ -100,20 +100,40 @@ export const Icon = ({ name, className = 'size-5' }) => (
   </svg>
 );
 
+// A person's photo, sized as on the decks' forms; a drawn placeholder when none was uploaded.
+export const Photo = ({ file, alt }) => file ? <img src={`/api/applications/files/${file}`} alt={alt} className="w-full max-w-52 aspect-[10/7] object-cover mx-auto" />
+  : <div role="img" aria-label="No photo" className="w-full max-w-52 aspect-[10/7] mx-auto grid place-items-center bg-sev-field text-gray-600"><Icon name="person" className="size-16" /></div>;
+
 // The decks' "←BACK" button.
 export const BackBtn = props => <Btn {...props} className="inline-flex items-center gap-1"><Icon name="arrowLeft" className="size-4" />Back</Btn>;
 
 // One photo at a time with ‹ › arrows.
+// Seeded room photos are named for the room ("/img/rooms/living-room-1.jpg" → "living room"); other photos get no label.
+const roomOf = src => src.match(/\/rooms\/([a-z-]+?)(?:-\d+)?\.\w+$/)?.[1].replaceAll('-', ' ');
 export function Carousel({ photos, alt }) {
   const [i, setI] = useState(0);
   const list = photos?.length ? photos : ['/img/logo.png'];
   const go = d => setI((i + d + list.length) % list.length);
   const arrow = 'shrink-0 text-gray-300 hover:text-white disabled:opacity-30';
+  const room = roomOf(list[i]);
   return (
-    <div className="flex items-center gap-1">
-      <button type="button" aria-label="Previous photo" disabled={list.length < 2} onClick={() => go(-1)} className={arrow}><Icon name="left" className="size-10" /></button>
-      <img src={list[i]} alt={`${alt} photo ${i + 1} of ${list.length}`} className="flex-1 min-w-0 aspect-[4/3] max-h-80 object-cover" />
-      <button type="button" aria-label="Next photo" disabled={list.length < 2} onClick={() => go(1)} className={arrow}><Icon name="right" className="size-10" /></button>
+    <div>
+      <div className="flex items-center gap-1">
+        <button type="button" aria-label="Previous photo" disabled={list.length < 2} onClick={() => go(-1)} className={arrow}><Icon name="left" className="size-10" /></button>
+        <div className="relative flex-1 min-w-0">
+          <img src={list[i]} alt={`${alt}${room ? ` ${room}` : ''}, photo ${i + 1} of ${list.length}`} className="w-full aspect-[4/3] max-h-80 object-cover" />
+          {room && <span className="absolute left-2 bottom-2 bg-black/65 text-white text-xs font-bold uppercase tracking-wide px-2 py-1">{room}</span>}
+        </div>
+        <button type="button" aria-label="Next photo" disabled={list.length < 2} onClick={() => go(1)} className={arrow}><Icon name="right" className="size-10" /></button>
+      </div>
+      {list.length > 1 && (
+        <div className="flex justify-center gap-1.5 mt-2 overflow-x-auto px-11">
+          {list.map((src, n) => (
+            <button key={src} type="button" aria-label={`Show photo ${n + 1}${roomOf(src) ? `: ${roomOf(src)}` : ''}`} aria-current={n === i}
+              onClick={() => setI(n)} className={`shrink-0 w-14 aspect-[4/3] outline-2 -outline-offset-2 ${n === i ? 'outline outline-sev-orange' : 'opacity-70 hover:opacity-100'}`}>
+              <img src={src} alt="" className="size-full object-cover" />
+            </button>))}
+        </div>)}
     </div>
   );
 }

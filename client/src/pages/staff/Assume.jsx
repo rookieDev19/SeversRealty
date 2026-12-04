@@ -16,8 +16,9 @@ const AGREE = [
   'This agreement takes effect upon signing by both parties and approval by the authorized representative.',
 ];
 
-function Agreement({ buyer, owner, liaison }) {
-  const today = longDate(new Date());
+// Filled in while assuming; the owner pop-up reads it back dated the day it was assumed.
+export function Agreement({ buyer, owner, liaison, on = new Date() }) {
+  const today = longDate(on);
   const sig = name => <p>Name: <b>{name}</b> &nbsp; Signature: ____________________ &nbsp; Date: {today}</p>;
   return (
     <div className="border-2 border-black p-6 my-4 bg-white text-sm leading-6">
