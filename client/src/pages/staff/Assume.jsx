@@ -70,7 +70,7 @@ export default function Assume() {
   };
 
   if (result) return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <ListTitle>Account created successfully!</ListTitle>
       <p>New homeowner record <b>{result.owner.ownerId}</b> (Assumed). The previous owner's account is now Inactive.</p>
       <DemoBox text={result.demo} />
@@ -84,7 +84,7 @@ export default function Assume() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <ListTitle>Assume Application Form</ListTitle>
       {!owner && <>
         <form onSubmit={find} className="flex gap-2 items-end">

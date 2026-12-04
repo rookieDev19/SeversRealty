@@ -90,7 +90,7 @@ export default function UnitDetails() {
   const isClient = user?.role === 'client';
 
   return (
-    <section className="mx-auto w-full max-w-6xl bg-sev-navy text-white p-4">
+    <section className="w-full bg-sev-navy text-white p-4">
       <div className="grid grid-cols-[auto_1fr_auto] items-center mb-3">
         <BackBtn onClick={() => navigate(-1)} />
         <h2 className="text-center text-2xl font-bold">{m.name} {m.unitType}</h2><span />

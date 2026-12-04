@@ -43,9 +43,9 @@ function EditForm({ fields, s, done }) {
 function Page({ title, children }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  if (user) return <div className="mx-auto w-full max-w-6xl text-center"><ListTitle>{title}</ListTitle>{children}</div>;
+  if (user) return <div className="w-full text-center"><ListTitle>{title}</ListTitle>{children}</div>;
   return (
-    <section className="mx-auto w-full max-w-6xl text-center">
+    <section className="w-full text-center">
       <div className="text-left pl-[4%]"><BackBtn onClick={() => navigate(-1)} /></div>
       <h2 className="mx-auto mt-3 w-fit min-w-[min(26rem,90vw)] bg-sev-navy text-white text-2xl font-bold uppercase px-10 py-4 border border-black">{title}</h2>
       {children}

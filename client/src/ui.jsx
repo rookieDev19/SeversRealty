@@ -40,7 +40,7 @@ export const Loading = ({ state }) => (state.loading ? <p className="p-4">Loadin
 
 // Navy panel with a dark title tab, as on the public deck pages.
 export const Panel = ({ title, children }) => (
-  <section className="mx-auto w-full max-w-6xl bg-sev-navy text-white border border-black pb-6">
+  <section className="w-full bg-sev-navy text-white border border-black pb-6">
     <h2 className="mx-auto w-fit min-w-96 text-center bg-sev-navy-dark text-2xl font-bold uppercase px-8 py-3">{title}</h2>
     <div className="px-6">{children}</div>
   </section>
@@ -123,13 +123,13 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
-          <tr>{cols.map(c => <th key={c.key ?? c.label} className="bg-sev-table text-white uppercase font-bold px-2 py-2 border border-white">{c.label}</th>)}</tr>
+          <tr>{cols.map(c => <th key={c.key ?? c.label} className="bg-sev-table text-white uppercase font-bold whitespace-nowrap px-2 py-2 border border-white">{c.label}</th>)}</tr>
         </thead>
         <tbody>
           {rows?.length ? rows.map((r, i) => (
             <tr key={r._id ?? i} onClick={onRow && (() => onRow(r))}
               className={`${i % 2 ? 'bg-sev-row-alt' : 'bg-sev-row'} ${onRow ? 'cursor-pointer hover:brightness-95' : ''} ${selected && selected === r._id ? '!bg-sky-200 font-bold' : ''}`}>
-              {cols.map(c => <td key={c.key ?? c.label} className="px-2 py-2 text-center border border-white">{c.render ? c.render(r) : r[c.key]}</td>)}
+              {cols.map(c => <td key={c.key ?? c.label} className="px-2 py-2 text-center whitespace-nowrap border border-white">{c.render ? c.render(r) : r[c.key]}</td>)}
             </tr>
           )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
         </tbody>

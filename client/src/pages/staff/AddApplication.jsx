@@ -171,7 +171,7 @@ export default function AddApplication() {
   const cancel = async () => { if (await ask('Are you sure you want to cancel this Application?')) navigate('/applications'); };
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       <ListTitle>New Application</ListTitle>
       <ol className="flex flex-wrap gap-2 mb-4 text-sm">
         {STEPS.map((s, i) => <li key={s} className={`px-3 py-1 rounded ${i === step ? 'bg-sev-red text-white' : i < step ? 'bg-green-200' : 'bg-gray-200'}`}>{i + 1}. {s}</li>)}

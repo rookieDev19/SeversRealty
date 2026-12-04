@@ -125,7 +125,7 @@ export function SystemSettings() {
   };
   const tile = TILES.find(t => t[0] === open);
   return (
-    <section className="mx-auto w-full max-w-6xl bg-sev-navy text-white pb-8">
+    <section className="w-full bg-sev-navy text-white pb-8">
       <ListTitle>System Settings</ListTitle>
       <div className="grid sm:grid-cols-2 gap-6 px-8">
         {TILES.map(([k, title, hint]) => (

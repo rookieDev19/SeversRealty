@@ -67,7 +67,7 @@ export default function Units() {
   return (
     <div>
       <ListTitle>List of Home Units</ListTitle>
-      <section className="mx-auto w-full max-w-6xl bg-sev-navy text-white px-6 pb-6 -mt-4 pt-2">{body}</section>
+      <section className="w-full bg-sev-navy text-white px-6 pb-6 -mt-4 pt-2">{body}</section>
     </div>
   );
 }
