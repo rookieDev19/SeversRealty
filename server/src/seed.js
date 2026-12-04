@@ -5,6 +5,14 @@ import { User, Phase, UnitModel, House, Application, Owner, Request, News, Setti
 import { createOwner } from './routes/applications.js';
 import { issueReceipt } from './routes/payments.js';
 import { penaltyFor } from './money.js';
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { UPLOAD_DIR } from './upload.js';
+
+// The applicant photo from the decks' APPLICATION FORM, stored like an uploaded photo.
+const DEMO_PHOTO = 'demo-applicant.jpg';
+mkdirSync(`${UPLOAD_DIR}req`, { recursive: true });
+copyFileSync(fileURLToPath(new URL('../../client/public/img/applicant.jpg', import.meta.url)), `${UPLOAD_DIR}req/${DEMO_PHOTO}`);
 
 const PASSWORD = 'Passw0rd!';
 const peso = n => Math.round(n * 100);
@@ -77,7 +85,7 @@ async function application(client, modelName, idx, status, date) {
   const house = houses[modelName][idx];
   const app = await Application.create({ appId: await nextId('application', 'APP-', 4), client, house, status,
     form: { ...client.toObject(), email: client.email }, createdBy: staff.liaison._id, paymentMethod: 'Cash',
-    createdAt: date, ...(status === 'Cancelled' && { cancelledAt: date }) });
+    photo: DEMO_PHOTO, createdAt: date, ...(status === 'Cancelled' && { cancelledAt: date }) });
   if (status === 'For Payment') await House.updateOne({ _id: house._id }, { status: 'reserved' });
   return app;
 }

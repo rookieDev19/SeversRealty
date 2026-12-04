@@ -115,7 +115,7 @@ applicationsRouter.patch('/:id/for-payment', liaison, async (req, res) => {
   res.json({ application: updated });
 });
 
-applicationsRouter.patch('/:id/cancel', requireRole('it_admin', 'admin_manager'), async (req, res) => {
+applicationsRouter.patch('/:id/cancel', liaison, async (req, res) => {
   const application = await Application.findOneAndUpdate({ _id: req.params.id, status: { $in: ['Pending', 'For Payment'] } },
     { status: 'Cancelled', cancelledAt: new Date() });
   if (!application) throw httpError(409, 'Only a Pending or For Payment application can be cancelled.');

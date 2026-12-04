@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { UnitFacts } from '../public/UnitDetails.jsx';
-import { BackBtn, Actions, Btn, Carousel, ErrorText, Fact, Loading, Modal, StatusText, ageOf, date, longDate, peso, useConfirm } from '../../ui.jsx';
+import { BackBtn, Actions, Btn, Carousel, ErrorText, Fact, Icon, Loading, Modal, StatusText, ageOf, date, longDate, peso, useConfirm } from '../../ui.jsx';
 
 const REQ_LABELS = { govId: 'Gov. ID', birthCert: 'Birth Certificate', marriageCert: 'Marriage Cert. (if married)',
   certEmployment: 'Certificate of Employment', payslips: '3 Months Payslips', proofBilling: 'Proof of Billing' };
@@ -36,7 +36,9 @@ export default function ApplicationView({ id, onClose }) {
       ) : <>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-start">
           <Fact label="Application ID No.:">{a.appId}</Fact>
-          {a.photo ? <img src={`/api/applications/files/${a.photo}`} alt="Applicant" className="h-32 w-32 object-cover mx-auto border" /> : <span className="hidden sm:block" />}
+          {/* The applicant's photo, sized as on the decks' APPLICATION FORM; a drawn placeholder when none was uploaded. */}
+          {a.photo ? <img src={`/api/applications/files/${a.photo}`} alt="Applicant" className="w-full max-w-52 aspect-[10/7] object-cover mx-auto" />
+            : <div role="img" aria-label="No photo" className="w-full max-w-52 aspect-[10/7] mx-auto grid place-items-center bg-sev-field text-gray-600"><Icon name="person" className="size-16" /></div>}
           <Fact label="Status:"><StatusText s={a.status} /></Fact>
           <Fact label="First Name:">{f.firstName}</Fact><Fact label="Middle Name:">{f.middleName}</Fact><Fact label="Last Name:">{f.lastName}</Fact>
           <Fact label="Date of Birth:">{date(f.birthdate)}</Fact><Fact label="Age:">{ageOf(f.birthdate)}</Fact><Fact label="Sex:">{f.sex}</Fact>
@@ -65,7 +67,7 @@ export default function ApplicationView({ id, onClose }) {
         <Actions>
           <Btn onClick={() => setUnit(true)}>View Unit</Btn>
           {user.role === 'liaison' && a.status === 'Pending' && <Btn onClick={() => act('Move this application to For Payment? The house will be reserved.', 'for-payment')}>For Payment</Btn>}
-          {['it_admin', 'admin_manager'].includes(user.role) && ['Pending', 'For Payment'].includes(a.status)
+          {user.role === 'liaison' && ['Pending', 'For Payment'].includes(a.status)
             && <Btn color="red" onClick={() => act('Are you sure you want to cancel this Application?', 'cancel')}>Cancel Application</Btn>}
           <Btn onClick={close}>Close</Btn>
         </Actions>

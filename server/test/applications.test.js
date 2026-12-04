@@ -91,10 +91,12 @@ test('reservation payment: below fee 400; ok creates owner, house sold, receipts
 test('cancel frees the house; approved cannot be cancelled', async () => {
   const house = await makeHouse();
   const app = (await submit(liaison, { house, token: await otpToken(liaison, 'c1@t.l') })).body.application;
-  assert.equal((await liaison.patch(`/api/applications/${app._id}/cancel`)).status, 403);
-  assert.equal((await manager.patch(`/api/applications/${app._id}/cancel`)).status, 200);
+  // Only the liaison cancels: the IT admin and admin manager are refused.
+  assert.equal((await manager.patch(`/api/applications/${app._id}/cancel`)).status, 403);
+  assert.equal((await (await agentFor(await makeUser('it_admin'))).patch(`/api/applications/${app._id}/cancel`)).status, 403);
+  assert.equal((await liaison.patch(`/api/applications/${app._id}/cancel`)).status, 200);
   assert.equal((await House.findById(house._id)).status, 'available');
-  assert.equal((await manager.patch(`/api/applications/${app._id}/cancel`)).status, 409);
+  assert.equal((await liaison.patch(`/api/applications/${app._id}/cancel`)).status, 409);
 });
 
 test('client avails a unit (Pending), liaison moves it to For Payment which reserves the house', async () => {

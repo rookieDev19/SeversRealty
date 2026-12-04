@@ -99,7 +99,7 @@ The role is named **Accounting Officer** everywhere (user decision), even where 
   - Amount Received below the Amount Due shows "INSUFFICIENT AMOUNT!".
   - Confirm, then an **Official Receipt**: Receipt No. (sequential, 6 digits), Applicant, Application ID, Payment For: Reservation Fee, Amount Paid, Date, Received By. It can be printed.
   - The application becomes **Approved**. A **Homeowner** record and its amortization schedule are created. The house becomes **Sold**.
-- **Cancel application (Admin Manager, IT Admin) [call]:** with a confirm. The house goes back to Available.
+- **Cancel application (Liaison only) [call]:** with a confirm. The house goes back to Available.
 - **Assumption of unit (Liaison Officer):**
   - Enter the first owner's ID, select the owner and unit, then the assuming buyer (NEW/EXISTING user with OTP, as above). The page shows the transfer fee, total amount, payment method and the terms.
   - Then the printable **Assumption of Housing Agreement** (deck text).
