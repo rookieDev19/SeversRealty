@@ -192,8 +192,8 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
         <tbody>
           {rows?.length ? rows.map((r, i) => (
             <tr key={r._id ?? i} onClick={onRow && (() => onRow(r))}
-              className={`${i % 2 ? 'bg-sev-row-alt' : 'bg-sev-row'} ${onRow ? 'cursor-pointer hover:brightness-95' : ''} ${selected && selected === r._id ? '!bg-sky-200 font-bold' : ''}`}>
-              {cols.map(c => <td key={c.key ?? c.label} data-label={c.label} className={`text-center whitespace-nowrap border border-white ${hide(c)}`}><span>{c.render ? c.render(r) : r[c.key]}</span></td>)}
+              className={`bg-white hover:bg-sev-row ${onRow ? 'cursor-pointer' : ''} ${selected && selected === r._id ? '!bg-sky-200 font-bold' : ''}`}>
+              {cols.map(c => <td key={c.key ?? c.label} data-label={c.label} className={`text-center whitespace-nowrap border-b border-gray-200 ${hide(c)}`}><span>{c.render ? c.render(r) : r[c.key]}</span></td>)}
             </tr>
           )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
         </tbody>
