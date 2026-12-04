@@ -53,7 +53,7 @@ function PublicChrome() {
         </div>
         <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 rounded shadow hover:brightness-110">Login</span></Link>
       </div>
-      <main className="px-6 pb-10"><Outlet /></main>
+      <main className="px-[2.5%] pb-12"><Outlet /></main>
     </>
   );
 }

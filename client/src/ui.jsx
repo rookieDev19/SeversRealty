@@ -40,7 +40,7 @@ export const Loading = ({ state }) => (state.loading ? <p className="p-4">Loadin
 
 // Navy panel with a dark title tab, as on the public deck pages.
 export const Panel = ({ title, children }) => (
-  <section className="mx-auto max-w-6xl bg-sev-navy text-white border border-black pb-6">
+  <section className="mx-auto w-full max-w-6xl bg-sev-navy text-white border border-black pb-6">
     <h2 className="mx-auto w-fit min-w-96 text-center bg-sev-navy-dark text-2xl font-bold uppercase px-8 py-3">{title}</h2>
     <div className="px-6">{children}</div>
   </section>
