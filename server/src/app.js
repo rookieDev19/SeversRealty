@@ -8,6 +8,7 @@ import { contentRouter } from './routes/content.js';
 import { applicationsRouter } from './routes/applications.js';
 import { ownersRouter } from './routes/owners.js';
 import { paymentsRouter } from './routes/payments.js';
+import { requestsRouter } from './routes/requests.js';
 import { cleanupOnError } from './upload.js';
 
 export const app = express();
@@ -23,6 +24,7 @@ app.use('/api/content', contentRouter);
 app.use('/api/applications', applicationsRouter);
 app.use('/api/owners', ownersRouter);
 app.use('/api/payments', paymentsRouter);
+app.use('/api/requests', requestsRouter);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(cleanupOnError);
