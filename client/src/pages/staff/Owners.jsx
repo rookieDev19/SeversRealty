@@ -4,6 +4,9 @@ import { UNIT_TYPES } from '../public/Units.jsx';
 import OwnerView from './OwnerView.jsx';
 import { Actions, Btn, ListTitle, Loading, SearchBar, Table, date, fullName, peso, PreparedBy, PrintHead } from '../../ui.jsx';
 
+// One row per person: the house they acquired last (of those the search matched).
+const latestPerClient = owners => owners?.filter(o => !owners.some(x => x.client._id === o.client._id && new Date(x.purchaseDate) > new Date(o.purchaseDate)));
+
 export default function Owners() {
   const [query, setQuery] = useState({});
   const [open, setOpen] = useState(null);
@@ -20,7 +23,7 @@ export default function Owners() {
         { value: 'accountState', label: 'HOUSE AVAILED', kind: 'select', options: ['Active', 'Inactive'] },
       ]} />
       <Loading state={state} />
-      <Table rows={state.data?.owners} onRow={o => setOpen(o._id)} cols={[
+      <Table rows={latestPerClient(state.data?.owners)} onRow={o => setOpen(o._id)} cols={[
         { key: 'ownerId', label: "Owner's ID" }, { key: 'n', label: "Owner's Name", render: o => fullName(o.client) },
         { key: 'u', label: 'Unit Name', render: o => `${o.house.model.name} ${o.house.code}` }, { key: 't', label: 'Unit Type', render: o => o.house.model.unitType },
         { key: 'p', label: 'Price', render: o => peso(o.price) }, { key: 'd', label: 'Purchase Date', render: o => date(o.purchaseDate) },
