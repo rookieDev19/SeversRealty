@@ -75,6 +75,16 @@ test('role guard: liaison GET /api/users → 403; anonymous → 401', async () =
   assert.equal((await api().get('/api/users')).status, 401);
 });
 
+test('client lookup: liaison finds an active client by exact email; staff accounts and other roles are refused', async () => {
+  const li = await agentFor(await makeUser('liaison'));
+  const c = await makeUser('client');
+  const acc = await makeUser('accounting');
+  assert.equal((await li.get(`/api/users/client-lookup?email=${c.email.toUpperCase()}`)).body.user.email, c.email);
+  assert.equal((await li.get(`/api/users/client-lookup?email=${acc.email}`)).status, 404);
+  const other = await agentFor(await makeUser('client'));
+  assert.equal((await other.get(`/api/users/client-lookup?email=${c.email}`)).status, 403);
+});
+
 test('admin adds employee: temp password returned in demo mode, role validated, user cannot change own role', async () => {
   const a = await agentFor(await makeUser('it_admin'));
   const bad = await a.post('/api/users').send({ firstName: 'A', lastName: 'B', email: 'x1@t.l', role: 'client' });

@@ -4,10 +4,10 @@ import { requireRole, httpError, ownRows } from '../auth.js';
 import { penaltyFor, dueItems } from '../money.js';
 import { escapeRegex, dateRange } from './users.js';
 
-export async function issueReceipt({ trxId, type, amount, penalty = 0, received, client, owner, application, installments, receivedBy, remarks }) {
+export async function issueReceipt({ trxId, type, amount, penalty = 0, received, method = 'Cash', client, owner, application, installments, receivedBy, remarks }) {
   return Payment.create({
     trxId: trxId ?? await nextId('trx', 'TRX-', 4), receiptNo: await nextId('receipt', '', 6),
-    type, amount, penalty, received, change: received - amount - penalty,
+    type, amount, penalty, received, method, change: received - amount - penalty,
     client, owner, application, installments, receivedBy, remarks,
   });
 }

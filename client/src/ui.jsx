@@ -1,0 +1,186 @@
+import { useEffect, useRef, useState } from 'react';
+
+// ---------- formatting ----------
+const PHP = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+export const peso = centavos => PHP.format((centavos ?? 0) / 100);
+export const toCentavos = pesos => Math.round(Number(String(pesos).replace(/[₱,\s]/g, '')) * 100);
+const DATE = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+const LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
+const STAMP = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeStyle: 'short' });
+export const date = d => (d ? DATE.format(new Date(d)) : '');
+export const longDate = d => (d ? LONG.format(new Date(d)) : '');
+export const stamp = (d = new Date()) => STAMP.format(new Date(d)).toUpperCase();
+export const fullName = p => (p ? [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ') : '');
+export const unitLabel = house => (house?.model ? `${house.model.name} ${house.code}` : '');
+export const ageOf = b => (b ? Math.floor((Date.now() - new Date(b)) / 31_557_600_000) : '');
+
+// ---------- buttons & text ----------
+const BTN = { blue: 'bg-sev-blue', red: 'bg-red-600', grey: 'bg-gray-500', green: 'bg-green-700', navy: 'bg-sev-navy' };
+export function Btn({ color = 'blue', className = '', ...props }) {
+  return <button type="button" {...props}
+    className={`${BTN[color]} text-white text-sm font-bold uppercase px-4 py-1.5 rounded shadow hover:brightness-110 disabled:opacity-50 ${className}`} />;
+}
+export const ListTitle = ({ children }) => (
+  <h2 className="mx-auto my-4 w-fit bg-sev-orange text-white font-bold text-xl uppercase px-6 py-1.5">{children}</h2>
+);
+export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-red-600 font-semibold my-2">{children}</p> : null);
+export const DemoBox = ({ text }) => (text ? (
+  <div className="my-3 border-2 border-yellow-500 bg-yellow-50 p-3 text-sm whitespace-pre-wrap">
+    <b>Demo mode – this email was not sent.</b>{'\n'}{text}
+  </div>) : null);
+export const Info = ({ label, children }) => (
+  <div className="flex gap-2 py-0.5"><span className="font-bold min-w-44">{label}</span><span>{children}</span></div>
+);
+export const Field = ({ label, children, className = '' }) => (
+  <label className={`flex flex-col gap-1 ${className}`}><span>{label}</span>{children}</label>
+);
+export const Loading = ({ state }) => (state.loading ? <p className="p-4">Loading…</p> : <ErrorText>{state.error}</ErrorText>);
+
+// Navy panel with a dark title tab, as on the public deck pages.
+export const Panel = ({ title, children }) => (
+  <section className="mx-auto max-w-6xl bg-sev-navy text-white border border-black pb-6">
+    <h2 className="mx-auto w-fit min-w-96 text-center bg-sev-navy-dark text-2xl font-bold uppercase px-8 py-3">{title}</h2>
+    <div className="px-6">{children}</div>
+  </section>
+);
+
+// ---------- search bar ----------
+// fields: [{ value, label, kind: 'text' | 'date' | 'select', options? }]
+export function SearchBar({ fields, onSearch }) {
+  const [field, setField] = useState('');
+  const [q, setQ] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const f = fields.find(x => x.value === field);
+  const submit = e => { e.preventDefault(); onSearch(field ? { field, q, from, to } : {}); };
+  return (
+    <form onSubmit={submit} className="no-print flex flex-wrap items-end gap-3 my-3">
+      <span className="font-bold self-center">Search By:</span>
+      <select aria-label="Search by" value={field} onChange={e => { setField(e.target.value); setQ(''); }} className="bg-gray-300 font-bold">
+        <option value="">ALL</option>
+        {fields.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+      </select>
+      {f?.kind === 'date' && <>
+        <Field label="From:"><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
+        <Field label="To:"><input type="date" value={to} onChange={e => setTo(e.target.value)} /></Field>
+      </>}
+      {f?.kind === 'select' && (
+        <select aria-label={f.label} value={q} onChange={e => setQ(e.target.value)}>
+          <option value="">Choose…</option>
+          {f.options.map(o => <option key={o}>{o}</option>)}
+        </select>)}
+      {f && !f.kind && <input aria-label={f.label} value={q} onChange={e => setQ(e.target.value)} placeholder={f.label} />}
+      <Btn type="submit">Search</Btn>
+    </form>
+  );
+}
+
+// ---------- table ----------
+// cols: [{ key, label, render?(row) }]
+export function Table({ cols, rows, onRow, empty = 'NO RECORDS FOUND!' }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr>{cols.map(c => <th key={c.key ?? c.label} className="bg-sev-table text-white uppercase font-bold px-2 py-2 border border-white">{c.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows?.length ? rows.map((r, i) => (
+            <tr key={r._id ?? i} onClick={onRow && (() => onRow(r))}
+              className={`${i % 2 ? 'bg-sev-row-alt' : 'bg-sev-row'} ${onRow ? 'cursor-pointer hover:brightness-95' : ''}`}>
+              {cols.map(c => <td key={c.key ?? c.label} className="px-2 py-2 text-center border border-white">{c.render ? c.render(r) : r[c.key]}</td>)}
+            </tr>
+          )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export const StatusText = ({ s }) => {
+  const color = { Resolved: 'text-green-700', Approved: 'text-green-700', Completed: 'text-green-700', PAID: 'text-green-700',
+    Cancelled: 'text-red-600', CANCELLED: 'text-red-600', Inactive: 'text-red-600', 'For Payment': 'text-sev-blue', RELEASED: 'text-green-700' }[s];
+  return <span className={`font-semibold ${color ?? ''}`}>{s}</span>;
+};
+
+// ---------- dialogs ----------
+export function Modal({ open, onClose, title, children, wide }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} onClose={onClose} className={`m-auto rounded p-0 ${wide ? 'w-[min(1000px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+      {open && <div className="p-5">
+        <div className="flex justify-between items-start mb-3">
+          <h3 className="text-lg font-bold uppercase">{title}</h3>
+          <button type="button" aria-label="Close" onClick={onClose} className="no-print text-xl font-bold px-2">✕</button>
+        </div>
+        {children}
+      </div>}
+    </dialog>
+  );
+}
+
+// const [confirmEl, ask] = useConfirm();  if (await ask('Are you sure…?')) …
+export function useConfirm() {
+  const [state, setState] = useState(null);
+  const ask = text => new Promise(resolve => setState({ text, resolve }));
+  const done = v => { state.resolve(v); setState(null); };
+  const el = (
+    <Modal open={!!state} onClose={() => state && done(false)} title="Sever's says">
+      <p className="mb-4">{state?.text}</p>
+      <div className="flex gap-3 justify-end">
+        <Btn onClick={() => done(true)}>Yes</Btn>
+        <Btn color="grey" onClick={() => done(false)}>Cancel</Btn>
+      </div>
+    </Modal>
+  );
+  return [el, ask];
+}
+
+export function Tabs({ tabs, active, onChange }) {
+  return (
+    <div className="no-print flex flex-wrap gap-1 border-b-2 border-sev-red my-3">
+      {tabs.map(t => (
+        <button key={t} type="button" onClick={() => onChange(t)}
+          className={`px-3 py-1.5 text-sm font-bold uppercase ${active === t ? 'bg-sev-red text-white' : 'bg-gray-200'}`}>{t}</button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- receipt ----------
+export function Receipt({ payment }) {
+  const p = payment;
+  return (
+    <div className="max-w-md mx-auto border-2 border-black p-5 font-mono text-sm bg-white">
+      <div className="text-center font-bold">SEVER'S REALTY</div>
+      <div className="text-center font-bold text-lg mb-2">OFFICIAL RECEIPT</div>
+      <Info label="Receipt No.">{p.receiptNo}</Info>
+      <Info label="Transaction ID">{p.trxId}</Info>
+      <Info label="Date of Payment:">{longDate(p.createdAt)}</Info>
+      <Info label="Name:">{fullName(p.client)}</Info>
+      {p.application?.appId && <Info label="Application ID:">{p.application.appId}</Info>}
+      {p.owner?.ownerId && <Info label="Owner ID:">{p.owner.ownerId}</Info>}
+      {p.owner?.house && <Info label="Unit:">{unitLabel(p.owner.house)}</Info>}
+      <div className="border-t border-dashed border-black my-2" />
+      <Info label="Payment For:">{p.type}{p.installments?.length ? ` (installment ${p.installments.join(', ')})` : ''}</Info>
+      <Info label="Amount:">{peso(p.amount)}</Info>
+      {p.penalty > 0 && <Info label="Penalty:">{peso(p.penalty)}</Info>}
+      <Info label="Amount Paid:">{peso(p.amount + p.penalty)}</Info>
+      <Info label="Cash Received:">{peso(p.received)}</Info>
+      <Info label="Change:">{peso(p.change)}</Info>
+      <Info label="Method:">{p.method}</Info>
+      <div className="border-t border-dashed border-black my-2" />
+      <Info label="Received By:">{fullName(p.receivedBy)}</Info>
+    </div>
+  );
+}
+
+// Money input in pesos; reports centavos.
+export function PesoInput({ value, onChange, ...props }) {
+  return <input type="number" min="0" step="0.01" value={value} onChange={e => onChange(e.target.value)} {...props} />;
+}

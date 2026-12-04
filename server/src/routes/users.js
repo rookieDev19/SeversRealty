@@ -40,6 +40,13 @@ usersRouter.put('/me/password', requireRole(), async (req, res) => {
   res.json({ ok: true });
 });
 
+// Liaison looks up an EXISTING USER (client) by exact email when encoding an application or assumption.
+usersRouter.get('/client-lookup', requireRole('liaison'), async (req, res) => {
+  const user = await User.findOne({ role: 'client', status: 'active', email: String(req.query.email ?? '').toLowerCase().trim() });
+  if (!user) throw httpError(404, 'No active client account with that email.');
+  res.json({ user });
+});
+
 const admin = requireRole('it_admin');
 
 usersRouter.get('/', admin, async (req, res) => {

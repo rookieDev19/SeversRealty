@@ -145,7 +145,7 @@ applicationsRouter.post('/:id/reservation-payment', requireRole('accounting'), a
   await House.updateOne({ _id: app.house._id }, { status: 'sold' });
   const owner = await createOwner({ client: app.client, house: app.house._id, model: app.house.model, application: app._id, start: now });
   const payment = await issueReceipt({ type: 'Reservation Fee', amount, received, client: app.client, owner: owner._id,
-    application: app._id, receivedBy: req.user._id, remarks: 'Reservation' });
+    application: app._id, receivedBy: req.user._id, remarks: 'Reservation', method: app.paymentMethod });
   res.json({ payment, owner });
 });
 
@@ -172,7 +172,7 @@ applicationsRouter.post('/assume', liaison, async (req, res) => {
       extra: { ownershipType: 'Assumed', assumedFrom: old._id, transferFee: fee, price: old.price, reservationFee: old.reservationFee,
         frequency: old.frequency, yearsToPay: old.yearsToPay } });
     const payment = await issueReceipt({ type: 'Transfer Fee', amount: fee, received, client: user._id, owner: owner._id,
-      receivedBy: req.user._id, remarks: 'Assumption Confirmed' });
+      receivedBy: req.user._id, remarks: 'Assumption Confirmed', method: req.body.paymentMethod || 'Cash' });
     res.status(201).json({ owner, payment, demo });
   } catch (err) {
     await Owner.updateOne({ _id: old._id }, { accountState: 'Active' });

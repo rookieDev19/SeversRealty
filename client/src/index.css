@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sev-red: #7f0000;
+  --color-sev-menu: #ada9a9;
+  --color-sev-navy: #323f4f;
+  --color-sev-navy-dark: #222a35;
+  --color-sev-orange: #f08a5d;
+  --color-sev-table: #e8401c;
+  --color-sev-blue: #2e75b6;
+  --color-sev-row: #d0d5ea;
+  --color-sev-row-alt: #e9ebf5;
+  --font-sans: "Open Sans", "Segoe UI", Calibri, Arial, sans-serif;
+}
+
+body { @apply bg-white text-black; }
+input, select, textarea { @apply border border-gray-400 rounded px-2 py-1 bg-white text-black; }
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+label { @apply text-sm font-semibold; }
+
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  body { font-size: 12px; }
+}
+.print-only { display: none; }
