@@ -53,7 +53,7 @@ function PublicChrome() {
         </div>
         <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 rounded shadow hover:brightness-110">Login</span></Link>
       </div>
-      <main className="px-[2.5%] pb-12"><Outlet /></main>
+      <main className="box-content mx-auto max-w-6xl px-[2.5%] pb-12"><Outlet /></main>
     </>
   );
 }
@@ -87,7 +87,7 @@ function AppChrome({ user }) {
         <span className="font-bold text-lg">Welcome, {user.firstName}!</span>
         <Btn color="red" className="min-w-28" onClick={logout}>Logout</Btn>
       </div>
-      <main className="px-[2.5%] pb-12">
+      <main className="box-content mx-auto max-w-6xl px-[2.5%] pb-12">
         {user.mustChangePassword && (
           <p className="no-print bg-yellow-100 border border-yellow-500 p-2 my-2">You are using a temporary password. <Link className="underline font-bold" to="/account?change=1">Change it now</Link>.</p>
         )}

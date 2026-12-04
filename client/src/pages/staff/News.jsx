@@ -49,7 +49,7 @@ export default function News() {
     try { await api(`/content/news/${n._id}`, { method: 'DELETE' }); setI(0); state.reload(); } catch (x) { setErr(x.message); }
   };
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto w-full max-w-6xl">
       <ListTitle>News &amp; Announcements</ListTitle>
       <ErrorText>{err}</ErrorText>
       <Loading state={state} />

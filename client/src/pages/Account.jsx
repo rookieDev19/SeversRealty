@@ -81,7 +81,7 @@ export default function Account() {
   const u = user;
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="mx-auto w-full max-w-6xl">
       <section className="bg-sev-navy text-white p-5 [&_.font-bold]:text-white">
         <h2 className="mx-auto -mt-5 mb-4 w-fit bg-sev-orange font-bold text-xl uppercase px-10 py-1.5">My Account</h2>
         {edit ? (
