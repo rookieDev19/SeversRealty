@@ -31,6 +31,9 @@ export function requireRole(...roles) {
   };
 }
 
+// Clients only ever see their own rows; the filter comes from the session, never from the request.
+export const ownRows = req => (req.user.role === 'client' ? { client: req.user._id } : {});
+
 // shortcut: per-process memory, move to the database if ever run on more than one server.
 const failures = new Map();
 const WINDOW = 15 * 60 * 1000, MAX_TRIES = 10;

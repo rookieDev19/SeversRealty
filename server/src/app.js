@@ -5,6 +5,7 @@ import { authRouter } from './auth.js';
 import { usersRouter } from './routes/users.js';
 import { unitsRouter } from './routes/units.js';
 import { contentRouter } from './routes/content.js';
+import { applicationsRouter } from './routes/applications.js';
 import { cleanupOnError } from './upload.js';
 
 export const app = express();
@@ -17,6 +18,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/units', unitsRouter);
 app.use('/api/content', contentRouter);
+app.use('/api/applications', applicationsRouter);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(cleanupOnError);
