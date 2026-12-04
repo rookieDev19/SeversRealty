@@ -61,8 +61,8 @@ const UnitView = ({ m, house }) => (
   <div className="bg-[#a6a6a6] p-4 grid md:grid-cols-2 gap-4 [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={house} /></div>
 );
 
-// Owner's info grid: small capital labels, as on the deck.
-const INFO = 'grid grid-cols-2 sm:grid-cols-3 gap-3 [&>div>div:first-child]:uppercase [&>div>div:first-child]:text-xs';
+// Owner's info grid: small capital labels, as on the deck; smaller values on phones so two columns still fit.
+const INFO = 'grid grid-cols-2 sm:grid-cols-3 grid-flow-row-dense gap-3 [&>div>div:first-child]:uppercase [&>div>div:first-child]:text-xs max-sm:[&_.fact-v]:text-sm';
 
 // Staff: row click on a home owner opens HOUSE AVAILED; a house opens TRANSACTION HISTORY and its sub-views.
 export default function OwnerView({ id, onClose }) {
@@ -124,12 +124,12 @@ export default function OwnerView({ id, onClose }) {
         <div className={INFO}>
           <Fact label="Last Name:">{c.lastName}</Fact><Fact label="First Name:">{c.firstName}</Fact><Fact label="Middle Name:">{c.middleName}</Fact>
           <Fact label="Sex:">{c.sex}</Fact><Fact label="Citizenship:">{c.citizenship}</Fact><Fact label="Date of Birth:">{date(c.birthdate)}</Fact>
-          <Fact label="Marital Status:">{c.maritalStatus}</Fact><Fact label="Email Address:">{c.email}</Fact><Fact label="Phone No.:">{c.phone1}</Fact>
+          <Fact label="Marital Status:">{c.maritalStatus}</Fact><Fact label="Email Address:" className="col-span-2 sm:col-span-1">{c.email}</Fact><Fact label="Phone No.:">{c.phone1}</Fact>
           <Fact label="Age:">{ageOf(c.birthdate)}</Fact><Fact label="Phone No. 2:">{c.phone2}</Fact><Fact label="Employment Status:">{c.employmentStatus}</Fact>
-          <Fact label="Occupation:">{c.occupation}</Fact><Fact label="Employer/Organization:">{c.employer}</Fact>
+          <Fact label="Occupation:">{c.occupation}</Fact><Fact label="Employer / Organization:">{c.employer}</Fact>
           <Fact label="Monthly Income:">{c.monthlyIncome ? peso(c.monthlyIncome * 100) : ''}</Fact>
-          <Fact label="Current Address:" className={`sm:col-span-full ${ADDR}`}>{c.currentAddress}</Fact>
-          <Fact label="Permanent Address:" className={`sm:col-span-full ${ADDR}`}>{c.permanentAddress}</Fact>
+          <Fact label="Current Address:" className={`col-span-full ${ADDR}`}>{c.currentAddress}</Fact>
+          <Fact label="Permanent Address:" className={`col-span-full ${ADDR}`}>{c.permanentAddress}</Fact>
         </div>
         <h4 className="text-center font-bold bg-gray-300 py-1 my-3">OWNERSHIP</h4>
         <div className={INFO}>
