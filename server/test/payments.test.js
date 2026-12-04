@@ -119,8 +119,10 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   const id2 = await newOwner();
   const withPhoto = await liaison.post('/api/applications/assume').field('ownerId', id2).field('otpToken', await otpToken(liaison, 'assume3@t.l'))
     .field('transferFee', '50000').field('received', '50000').field('form', JSON.stringify({ firstName: 'Rukia', lastName: 'Kuchiki' }))
-    .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' });
+    .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' })
+    .attach('agreement', PNG, { filename: 'signed.png', contentType: 'image/png' });
   assert.equal(withPhoto.status, 201);
   assert.ok(withPhoto.body.owner.photo);
   assert.equal((await manager.get(`/api/applications/files/${withPhoto.body.owner.photo}`)).status, 200);
+  assert.equal((await manager.get(`/api/applications/files/${withPhoto.body.owner.agreement}`)).status, 200);
 });

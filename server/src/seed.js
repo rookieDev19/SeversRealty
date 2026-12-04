@@ -15,6 +15,9 @@ import { UPLOAD_DIR } from './upload.js';
 const DEMO_PHOTO = 'demo-applicant.jpg';
 mkdirSync(`${UPLOAD_DIR}req`, { recursive: true });
 copyFileSync(fileURLToPath(new URL('../../client/public/img/applicant.jpg', import.meta.url)), `${UPLOAD_DIR}req/${DEMO_PHOTO}`);
+// The seeded assumption's signed agreement (drawn for this demo, in the decks' wording), stored like an upload.
+const DEMO_AGREEMENT = 'demo-assumption-agreement.png';
+copyFileSync(fileURLToPath(new URL('../seed-files/assumption-agreement.png', import.meta.url)), `${UPLOAD_DIR}req/${DEMO_AGREEMENT}`);
 
 const PASSWORD = 'Passw0rd!';
 const peso = n => Math.round(n * 100);
@@ -132,7 +135,7 @@ await sandro.updateOne({ accountState: 'Inactive' });
 const assumedOn = new Date('2026-09-20'), transferFee = 10_000_00;
 const mayumi = await createOwner({ client: clients.mayumi._id, house: sandro.house, model: models.Sheena, start: assumedOn,
   schedule: sandro.schedule.filter(i => i.status === 'due').map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, status: 'due' })),
-  extra: { ownershipType: 'Assumed', assumedFrom: sandro._id, transferFee, approvedBy: staff.liaison._id, photo: DEMO_PHOTO, price: sandro.price, reservationFee: sandro.reservationFee,
+  extra: { ownershipType: 'Assumed', assumedFrom: sandro._id, transferFee, approvedBy: staff.liaison._id, photo: DEMO_PHOTO, agreement: DEMO_AGREEMENT, price: sandro.price, reservationFee: sandro.reservationFee,
     frequency: sandro.frequency, yearsToPay: sandro.yearsToPay } });
 const fee = await issueReceipt({ type: 'Transfer Fee', amount: transferFee, received: transferFee, client: clients.mayumi._id,
   owner: mayumi._id, receivedBy: staff.liaison._id, remarks: 'Assumption Confirmed' });

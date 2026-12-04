@@ -122,6 +122,7 @@ export const Owner = model('Owner', new Schema({
   transferFee: Number,
   approvedBy: ref('User'), // the liaison who approved an assumption
   photo: String, // assuming buyer's photo; original owners show their application's
+  agreement: String, // photo of the signed assumption agreement
 }, { timestamps: true }));
 
 export const Payment = model('Payment', new Schema({

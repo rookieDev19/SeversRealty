@@ -53,6 +53,7 @@ export default function Assume() {
   const [received, setReceived] = useState('');
   const [method, setMethod] = useState('Cash');
   const [photo, setPhoto] = useState(null);
+  const [signed, setSigned] = useState(null);
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
@@ -70,6 +71,7 @@ export default function Assume() {
       Object.entries({ ownerId: owner._id, otpToken: buyer.otpToken, existingUserId: buyer.existingUser?._id, form: JSON.stringify(form),
         transferFee: toCentavos(fee), received: toCentavos(received), paymentMethod: method }).forEach(([k, v]) => v != null && fd.append(k, v));
       if (photo) fd.append('photo', photo);
+      if (signed) fd.append('agreement', signed);
       setResult(await api('/applications/assume', { method: 'POST', form: fd }));
       setErr('');
     } catch (x) { setErr(x.message); }
@@ -127,6 +129,13 @@ export default function Assume() {
           </div>
           <p><b>Total Amount:</b> {peso(owner.balance + toCentavos(fee || 0))} (remaining balance + transfer fee)</p>
           <Agreement buyer={buyerName || '__________'} owner={owner} liaison={fullName(user)} />
+          {/* As on the decks: print, have both parties sign, then attach a photo of the signed copy. */}
+          <div className="no-print flex flex-wrap gap-4 items-end">
+            <Btn color="navy" onClick={() => window.print()}>Print Agreement</Btn>
+            <Field label="Signed agreement (photo or scan):"><input type="file" accept="image/jpeg,image/png" onChange={e => setSigned(e.target.files[0])} /></Field>
+            <TakePhoto onPhoto={setSigned} />
+            {signed && <img src={URL.createObjectURL(signed)} alt="Signed agreement" className="h-24 border" />}
+          </div>
           <ErrorText>{err}</ErrorText>
           <div className="flex gap-2">
             <Btn color="grey" onClick={async () => { if (await ask('Are you sure you want to cancel this Assumption Form?')) navigate('/applications'); }}>Cancel</Btn>

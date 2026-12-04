@@ -108,7 +108,10 @@ export default function OwnerView({ id, onClose }) {
           <Fact label="Price:">{peso(o.price)}</Fact><Fact label="Years to Pay:">{o.yearsToPay}</Fact>
         </div>
         <h4 className="text-center font-bold mt-4">ASSUMPTION AGREEMENT</h4>
-        <div className="max-h-80 overflow-auto"><Agreement buyer={fullName(c)} owner={{ ...o.assumedFrom, house: o.house }} liaison={o.approvedBy ? fullName(o.approvedBy) : '__________'} on={o.purchaseDate} /></div>
+        {/* The photo of the signed copy, as on the deck; assumptions made before it was collected show the agreement's text. */}
+        {o.agreement ? <div className="max-h-96 overflow-auto w-fit max-w-full mx-auto border border-gray-400 bg-white">
+          <img src={`/api/applications/files/${o.agreement}`} alt="Signed assumption agreement" className="w-[36rem] max-w-full" /></div>
+          : <div className="max-h-80 overflow-auto"><Agreement buyer={fullName(c)} owner={{ ...o.assumedFrom, house: o.house }} liaison={o.approvedBy ? fullName(o.approvedBy) : '__________'} on={o.purchaseDate} /></div>}
         {back('history')}
       </>}
       {view === 'unit' && <><UnitView m={m} house={o.house} />{back('history')}</>}
