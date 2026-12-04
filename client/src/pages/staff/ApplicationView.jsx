@@ -6,6 +6,8 @@ import { BackBtn, Actions, Btn, Carousel, ErrorText, Fact, Icon, Loading, Modal,
 
 const REQ_LABELS = { govId: 'Gov. ID', birthCert: 'Birth Certificate', marriageCert: 'Marriage Cert. (if married)',
   certEmployment: 'Certificate of Employment', payslips: '3 Months Payslips', proofBilling: 'Proof of Billing' };
+// Addresses run long: smaller type keeps their boxes in line with the rest of the row, as on the decks.
+const ADDR = '[&_.fact-v]:text-sm [&_.fact-v]:leading-snug [&_.fact-v]:py-1.5';
 
 // The deck's APPLICATION FORM pop-up, opened by clicking a row of a List of Applications.
 export default function ApplicationView({ id, onClose }) {
@@ -42,8 +44,8 @@ export default function ApplicationView({ id, onClose }) {
           <Fact label="Status:"><StatusText s={a.status} /></Fact>
           <Fact label="First Name:">{f.firstName}</Fact><Fact label="Middle Name:">{f.middleName}</Fact><Fact label="Last Name:">{f.lastName}</Fact>
           <Fact label="Date of Birth:">{date(f.birthdate)}</Fact><Fact label="Age:">{ageOf(f.birthdate)}</Fact><Fact label="Sex:">{f.sex}</Fact>
-          <Fact label="Phone #1:">{f.phone1}</Fact><Fact label="Phone #2:">{f.phone2}</Fact><Fact label="Current Address:">{f.currentAddress}</Fact>
-          <Fact label="Marital Status:">{f.maritalStatus}</Fact><Fact label="Employment Status:">{f.employmentStatus}</Fact><Fact label="Permanent Address:">{f.permanentAddress}</Fact>
+          <Fact label="Phone #1:">{f.phone1}</Fact><Fact label="Phone #2:">{f.phone2}</Fact><Fact label="Current Address:" className={ADDR}>{f.currentAddress}</Fact>
+          <Fact label="Marital Status:">{f.maritalStatus}</Fact><Fact label="Employment Status:">{f.employmentStatus}</Fact><Fact label="Permanent Address:" className={ADDR}>{f.permanentAddress}</Fact>
           <Fact label="Occupation:">{f.occupation}</Fact><Fact label="Employer/Organization:">{f.employer}</Fact>
           <Fact label="Monthly Income:">{f.monthlyIncome ? peso(f.monthlyIncome * 100) : ''}</Fact>
           <Fact label="Citizenship:">{f.citizenship}</Fact><Fact label="Email:">{f.email}</Fact><Fact label="Application Date:">{longDate(a.createdAt)}</Fact>
