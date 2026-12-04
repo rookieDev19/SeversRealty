@@ -125,7 +125,7 @@ function TransactionDetails({ p, onClose }) {
   const history = p.owner?._id ? owner.data?.payments : [p];
   return (
     <Modal open wide onClose={onClose} title="Transaction Details">
-      <div className="grid grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
         <Fact label="Transaction ID:">{p.trxId}</Fact><Fact label="Date of Payment:">{date(p.createdAt)}</Fact><Fact label="Due Date:">{date(p.dueDate)}</Fact>
       </div>
       <h4 className="text-center font-bold mb-2">PAYMENT HISTORY</h4>

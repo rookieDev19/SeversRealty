@@ -104,6 +104,10 @@ test('client avails a unit (Pending), liaison moves it to For Payment which rese
   assert.equal(a.status, 201);
   assert.equal(a.body.application.status, 'Pending');
   assert.equal((await House.findById(house._id)).status, 'available');
+  // Only the liaison approves: the IT admin and admin manager are refused.
+  for (const role of ['it_admin', 'admin_manager']) {
+    assert.equal((await (await agentFor(await makeUser(role))).patch(`/api/applications/${a.body.application._id}/for-payment`)).status, 403);
+  }
   assert.equal((await liaison.patch(`/api/applications/${a.body.application._id}/for-payment`)).status, 200);
   assert.equal((await House.findById(house._id)).status, 'reserved');
 });

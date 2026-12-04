@@ -10,7 +10,7 @@ const ordinal = d => `${d}${['th', 'st', 'nd', 'rd'][d % 10 > 3 || [11, 12, 13].
 export function MortgageInfo({ o }) {
   const day = o.schedule[0] && new Date(o.schedule[0].dueDate).getDate();
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       <Fact label="Total Home Unit Price:">{peso(o.price)}</Fact>
       <Fact label="Payment Frequency:">{o.frequency}</Fact>
       <Fact label="Term:">{o.yearsToPay} Years</Fact>
@@ -95,7 +95,7 @@ export default function OwnerView({ id, onClose }) {
         {back('availed')}
       </>}
       {view === 'assume' && <>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Fact label="Unit Name:">{m.name} {m.unitType}</Fact><Fact label="Original Owner:">{fullName(o.assumedFrom.client)} ({o.assumedFrom.ownerId})</Fact>
           <Fact label="Price:">{peso(o.price)}</Fact><Fact label="Years to Pay:">{o.yearsToPay}</Fact>
           <Fact label="Transfer Fee:">{peso(o.transferFee)}</Fact><Fact label="Date Assumed:">{longDate(o.purchaseDate)}</Fact>
@@ -115,7 +115,7 @@ export default function OwnerView({ id, onClose }) {
       {view === 'schedule' && <><Schedule o={o} />{back('history')}</>}
       {view === 'info' && <>
         <h4 className="text-center font-bold bg-gray-300 py-1 mb-3">HOME OWNER'S INFO</h4>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <Fact label="Last Name:">{c.lastName}</Fact><Fact label="First Name:">{c.firstName}</Fact><Fact label="Middle Name:">{c.middleName}</Fact>
           <Fact label="Sex:">{c.sex}</Fact><Fact label="Citizenship:">{c.citizenship}</Fact><Fact label="Date of Birth:">{date(c.birthdate)}</Fact>
           <Fact label="Marital Status:">{c.maritalStatus}</Fact><Fact label="Email Address:">{c.email}</Fact><Fact label="Phone No.:">{c.phone1}</Fact>

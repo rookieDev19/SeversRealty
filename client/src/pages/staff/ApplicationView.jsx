@@ -34,9 +34,9 @@ export default function ApplicationView({ id, onClose }) {
           <div className="grid md:grid-cols-2 gap-4"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={a.house} /></div>
         </div>
       ) : <>
-        <div className="grid grid-cols-3 gap-3 items-start">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-start">
           <Fact label="Application ID No.:">{a.appId}</Fact>
-          {a.photo ? <img src={`/api/applications/files/${a.photo}`} alt="Applicant" className="h-32 w-32 object-cover mx-auto border" /> : <span />}
+          {a.photo ? <img src={`/api/applications/files/${a.photo}`} alt="Applicant" className="h-32 w-32 object-cover mx-auto border" /> : <span className="hidden sm:block" />}
           <Fact label="Status:"><StatusText s={a.status} /></Fact>
           <Fact label="First Name:">{f.firstName}</Fact><Fact label="Middle Name:">{f.middleName}</Fact><Fact label="Last Name:">{f.lastName}</Fact>
           <Fact label="Date of Birth:">{date(f.birthdate)}</Fact><Fact label="Age:">{ageOf(f.birthdate)}</Fact><Fact label="Sex:">{f.sex}</Fact>
@@ -46,14 +46,14 @@ export default function ApplicationView({ id, onClose }) {
           <Fact label="Monthly Income:">{f.monthlyIncome ? peso(f.monthlyIncome * 100) : ''}</Fact>
           <Fact label="Citizenship:">{f.citizenship}</Fact><Fact label="Email:">{f.email}</Fact><Fact label="Application Date:">{longDate(a.createdAt)}</Fact>
         </div>
-        <div className="grid grid-cols-3 gap-3 my-5 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-5 text-center">
           {Object.entries(REQ_LABELS).map(([k, label]) => {
             const r = a.requirements.find(x => x.type === k);
             return <div key={k}><div className="font-bold text-sm">{label}:</div>
               {r ? <a href={`/api/applications/files/${r.file}`} target="_blank" rel="noreferrer"><Btn>View</Btn></a> : <Btn color="grey" disabled>View</Btn>}</div>;
           })}
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <Fact label="Selected Home Unit:">{m.name} {m.unitType} {a.house.code}</Fact>
           <Fact label="Price of Home Unit:">{peso(m.price)}</Fact>
           <Fact label="Years to pay:">Up to {m.yearsToPay}</Fact>

@@ -87,7 +87,7 @@ export default function Account() {
         {edit ? (
           <form id="account-form" onSubmit={save} className="bg-white text-black p-4 rounded [&_.font-bold]:!text-black"><PersonInputs v={v} set={setV} /></form>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
             <Fact label="First Name:">{u.firstName}</Fact><Fact label="Middle Name:">{u.middleName}</Fact>
             <Fact label="Last Name:">{u.lastName}</Fact><Fact label="Birthdate:">{date(u.birthdate)}</Fact>
             <Fact label="Age:">{ageOf(u.birthdate)}</Fact><Fact label="Sex:">{u.sex}</Fact>

@@ -79,7 +79,7 @@ export const Panel = ({ title, children }) => (
 
 // Label over a grey value box, as on the deck's forms and pop-ups.
 export const Fact = ({ label, children, className = '' }) => (
-  <div className={className}><div className="font-bold text-sm">{label}</div>
+  <div className={`min-w-0 ${className}`}><div className="font-bold text-sm break-words">{label}</div>
     <div className="fact-v bg-sev-field text-black text-center rounded-sm px-2 py-1 min-h-8 break-words">{children}</div></div>
 );
 // Buttons centered under a list, as on every deck list.

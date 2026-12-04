@@ -17,7 +17,7 @@ function NewRequest({ types, onClose }) {
     try { await api('/requests', { method: 'POST', body: v }); onClose(true); } catch (x) { setErr(x.message); }
   };
   return (
-    <form onSubmit={submit} className="max-w-3xl mx-auto grid grid-cols-2 gap-4">
+    <form onSubmit={submit} className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
       <Fact label="Full Name:">{fullName(user)}</Fact>
       <Fact label="Date:">{date(new Date())}</Fact>
       <Fact label="Email Address:">{user.email}</Fact>
@@ -26,9 +26,9 @@ function NewRequest({ types, onClose }) {
           <option value="">Choose…</option>{types.map(t => <option key={t}>{t}</option>)}
         </select>
       </Field>
-      <Field label="Details:" className="col-span-2"><textarea rows={4} value={v.details} onChange={e => setV({ ...v, details: e.target.value })} /></Field>
-      <div className="col-span-2"><ErrorText>{err}</ErrorText></div>
-      <div className="col-span-2 flex justify-center gap-3"><Btn type="submit">Submit</Btn><Btn onClick={() => onClose(false)}>Back</Btn></div>
+      <Field label="Details:" className="col-span-full"><textarea rows={4} value={v.details} onChange={e => setV({ ...v, details: e.target.value })} /></Field>
+      <div className="col-span-full"><ErrorText>{err}</ErrorText></div>
+      <div className="col-span-full flex justify-center gap-3"><Btn type="submit">Submit</Btn><Btn onClick={() => onClose(false)}>Back</Btn></div>
       {confirmEl}
     </form>
   );

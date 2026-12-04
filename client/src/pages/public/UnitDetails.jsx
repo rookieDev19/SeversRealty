@@ -60,13 +60,13 @@ function AvailForm({ m, house, onClose }) {
   };
   return (
     <Modal open wide onClose={onClose} title="View Application Form">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <Fact label="HOME UNIT NAME:">{m.name} {house.code}</Fact><Fact label="Phase #:">{m.phase?.name}</Fact><Fact label="Block #:">{house.code}</Fact>
         <Fact label="First Name:">{user.firstName}</Fact><Fact label="Middle Name:">{user.middleName}</Fact><Fact label="Last Name:">{user.lastName}</Fact>
         <Fact label="Date of Birth:">{date(user.birthdate)}</Fact><Fact label="Age:">{ageOf(user.birthdate)}</Fact><Fact label="Sex:">{user.sex}</Fact>
         <Fact label="Phone #1:">{user.phone1}</Fact><Fact label="Phone #2:">{user.phone2}</Fact><Fact label="Marital Status:">{user.maritalStatus}</Fact>
-        <Fact label="Current Address:" className="col-span-3">{user.currentAddress}</Fact>
-        <Fact label="Permanent Address:" className="col-span-3">{user.permanentAddress}</Fact>
+        <Fact label="Current Address:" className="col-span-full">{user.currentAddress}</Fact>
+        <Fact label="Permanent Address:" className="col-span-full">{user.permanentAddress}</Fact>
         <Fact label="Selected Home Unit:">{m.name} {m.unitType} {house.code}</Fact><Fact label="Price of Home Unit:">{peso(m.price)}</Fact>
         <Fact label="Years to pay:">Up to {m.yearsToPay}</Fact><Fact label="Monthly Amortization:">{peso(monthlyOf(m))}</Fact>
         <Fact label="Reservation Fee:">{peso(m.reservationFee)}</Fact><Fact label="Payment:">CASH</Fact>
