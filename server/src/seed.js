@@ -5,6 +5,8 @@ import { User, Phase, UnitModel, House, Application, Owner, Request, News, Setti
 import { createOwner } from './routes/applications.js';
 import { issueReceipt } from './routes/payments.js';
 import { penaltyFor } from './money.js';
+// Mongoose drops createdAt from updates (it is immutable), so backdated receipts are written straight to the collection.
+const backdate = (doc, at) => doc.collection.updateOne({ _id: doc._id }, { $set: { createdAt: at } });
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { UPLOAD_DIR } from './upload.js';
@@ -100,14 +102,14 @@ async function homeowner(client, modelName, idx, start, paidCount, lateNos = [])
   await Application.updateOne({ _id: app._id }, { approvedAt: start, paidAt: start });
   await House.updateOne({ _id: house._id }, { status: 'sold' });
   const owner = await createOwner({ client: client._id, house: house._id, model, application: app._id, start });
-  await issueReceipt({ type: 'Reservation Fee', amount: model.reservationFee, received: model.reservationFee, client: client._id,
-    owner: owner._id, application: app._id, receivedBy: staff.accounting._id, remarks: 'Reservation' });
+  await backdate(await issueReceipt({ type: 'Reservation Fee', amount: model.reservationFee, received: model.reservationFee, client: client._id,
+    owner: owner._id, application: app._id, receivedBy: staff.accounting._id, remarks: 'Reservation' }), start);
   for (const item of owner.schedule.slice(0, paidCount)) {
     const paidOn = new Date(item.dueDate.getTime() + (lateNos.includes(item.no) ? 5 : 0) * 86400000);
     const penalty = penaltyFor(item, paidOn);
     const p = await issueReceipt({ type: 'Monthly Amortization', amount: item.amount, penalty, received: item.amount + penalty,
       client: client._id, owner: owner._id, installments: [item.no], receivedBy: staff.accounting._id, remarks: penalty ? 'With Penalty' : 'On time' });
-    await p.updateOne({ createdAt: paidOn });
+    await backdate(p, paidOn);
     Object.assign(item, { status: 'paid', paidAt: paidOn, trxId: p.trxId });
   }
   await owner.save();
@@ -121,8 +123,20 @@ const elaine = await homeowner(clients.elaine, 'Paniqui', 0, new Date('2025-06-0
 for (const item of elaine.schedule) Object.assign(item, { status: 'paid', paidAt: new Date('2026-10-21'), trxId: 'FULL' });
 elaine.landTitle.requirementsComplete = true;
 await elaine.save();
-await issueReceipt({ type: 'Monthly Amortization', amount: elaine.schedule.reduce((a, i) => a + i.amount, 0), received: elaine.schedule.reduce((a, i) => a + i.amount, 0),
-  client: clients.elaine._id, owner: elaine._id, installments: elaine.schedule.map(i => i.no), receivedBy: staff.accounting._id, remarks: 'Fully paid' });
+await backdate(await issueReceipt({ type: 'Monthly Amortization', amount: elaine.schedule.reduce((a, i) => a + i.amount, 0), received: elaine.schedule.reduce((a, i) => a + i.amount, 0),
+  client: clients.elaine._id, owner: elaine._id, installments: elaine.schedule.map(i => i.no), receivedBy: staff.accounting._id, remarks: 'Fully paid' }), new Date('2026-10-21'));
+
+// An assumption, as POST /applications/assume does it: Sandro paid 3 months, then Mayumi took over the rest for a transfer fee.
+const sandro = await homeowner(clients.sandro, 'Sheena', 1, new Date('2026-03-05'), 3);
+await sandro.updateOne({ accountState: 'Inactive' });
+const assumedOn = new Date('2026-09-20'), transferFee = 10_000_00;
+const mayumi = await createOwner({ client: clients.mayumi._id, house: sandro.house, model: models.Sheena, start: assumedOn,
+  schedule: sandro.schedule.filter(i => i.status === 'due').map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, status: 'due' })),
+  extra: { ownershipType: 'Assumed', assumedFrom: sandro._id, transferFee, price: sandro.price, reservationFee: sandro.reservationFee,
+    frequency: sandro.frequency, yearsToPay: sandro.yearsToPay } });
+const fee = await issueReceipt({ type: 'Transfer Fee', amount: transferFee, received: transferFee, client: clients.mayumi._id,
+  owner: mayumi._id, receivedBy: staff.liaison._id, remarks: 'Assumption Confirmed' });
+await backdate(fee, assumedOn);
 
 await application(clients.mayumi, 'Zuri', 1, 'Pending', new Date('2026-10-15'));
 await application(clients.kidlat, 'Zyrell', 1, 'For Payment', new Date('2026-10-16'));
