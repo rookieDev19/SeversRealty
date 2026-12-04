@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { UnitFacts } from '../public/UnitDetails.jsx';
-import { Actions, Btn, Carousel, ErrorText, Fact, Loading, Modal, StatusText, ageOf, date, longDate, peso, useConfirm } from '../../ui.jsx';
+import { BackBtn, Actions, Btn, Carousel, ErrorText, Fact, Loading, Modal, StatusText, ageOf, date, longDate, peso, useConfirm } from '../../ui.jsx';
 
 const REQ_LABELS = { govId: 'Gov. ID', birthCert: 'Birth Certificate', marriageCert: 'Marriage Cert. (if married)',
   certEmployment: 'Certificate of Employment', payslips: '3 Months Payslips', proofBilling: 'Proof of Billing' };
@@ -29,7 +29,7 @@ export default function ApplicationView({ id, onClose }) {
       {!a ? <Loading state={state} /> : unit ? (
         <div className="bg-sev-navy text-white p-4">
           <div className="grid grid-cols-[auto_1fr_auto] items-center mb-3">
-            <Btn onClick={() => setUnit(false)}>&larr;Back</Btn><h3 className="text-center text-2xl font-bold">{m.name}</h3><span />
+            <BackBtn onClick={() => setUnit(false)} /><h3 className="text-center text-2xl font-bold">{m.name}</h3><span />
           </div>
           <div className="grid md:grid-cols-2 gap-4"><Carousel photos={m.photos} alt={m.name} /><UnitFacts m={m} house={a.house} /></div>
         </div>

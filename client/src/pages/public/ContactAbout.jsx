@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { useNavigate } from 'react-router-dom';
-import { Btn, ErrorText, Field, ListTitle, Loading, useConfirm } from '../../ui.jsx';
+import { BackBtn, Btn, ErrorText, Field, ListTitle, Loading, useConfirm } from '../../ui.jsx';
 
 const EDITORS = ['it_admin', 'accounting'];
 
 function useSettings() {
   const state = useApi('/content/settings');
   const { user } = useAuth();
-  return { state, s: state.data?.settings, canEdit: EDITORS.includes(user?.role) };
+  return { state, user, s: state.data?.settings, canEdit: EDITORS.includes(user?.role) };
 }
 
 function EditForm({ fields, s, done }) {
@@ -39,42 +39,40 @@ function EditForm({ fields, s, done }) {
   );
 }
 
-// Logged in: orange title on white. Public: navy box with a BACK button.
+// Logged in: orange title on white. Public: BACK button, then a navy title box, content on white.
 function Page({ title, children }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   if (user) return <div className="max-w-4xl mx-auto text-center"><ListTitle>{title}</ListTitle>{children}</div>;
   return (
-    <section className="mx-auto max-w-5xl bg-sev-navy text-white p-4 text-center">
-      <div className="grid grid-cols-[auto_1fr_auto] items-center">
-        <Btn onClick={() => navigate(-1)}>&larr;Back</Btn>
-        <h2 className="mx-auto bg-sev-navy-dark text-2xl font-bold uppercase px-10 py-3">{title}</h2><span />
-      </div>
+    <section className="mx-auto max-w-5xl text-center">
+      <div className="text-left pl-[4%]"><BackBtn onClick={() => navigate(-1)} /></div>
+      <h2 className="mx-auto mt-3 w-fit min-w-[min(26rem,90vw)] bg-sev-navy text-white text-2xl font-bold uppercase px-10 py-4 border border-black">{title}</h2>
       {children}
     </section>
   );
 }
 
 export function Contact() {
-  const { state, s, canEdit } = useSettings();
+  const { state, user, s, canEdit } = useSettings();
   const [edit, setEdit] = useState(false);
   if (!s) return <Loading state={state} />;
   return (
     <Page title="Contact Us">
       {edit ? <EditForm s={s} done={() => { setEdit(false); state.reload(); }} fields={[
         ['globe', 'Globe Phone #:'], ['tnt', 'TnT Phone #:'], ['tm', 'TM Phone #:'], ['email', 'Email:'], ['social', 'Social Media Links (one per line):', true]]} />
-        : <div className="py-6 grid gap-6 text-lg">
-          <h3 className="font-bold">SEVERS REALTY DEVELOPMENT MANAGEMENT</h3>
-          <h3 className="font-bold">CELLPHONE NUMBERS</h3>
-          <div className="grid grid-cols-3 gap-4">
+        : <div className="py-8 grid gap-5 text-lg">
+          {user && <h3 className="font-bold">SEVERS REALTY DEVELOPMENT MANAGEMENT</h3>}
+          <h3 className={`font-bold ${user ? '' : 'mt-8'}`}>CELLPHONE NUMBERS</h3>
+          <div className="grid grid-cols-3 gap-4 max-w-2xl w-full mx-auto">
             {[['globe', 'Globe'], ['tnt', "Talk 'N Text"], ['tm', 'TM']].map(([k, n]) => (
-              <div key={k}><img src={`/img/${k}.png`} alt={n} className="h-10 mx-auto object-contain" /><p>{s[k]}</p></div>))}
+              <div key={k}><img src={`/img/${k}.png`} alt={n} className="h-9 mx-auto object-contain" /><p className="mt-1 tabular-nums">{s[k]}</p></div>))}
           </div>
-          <h3 className="font-bold">SOCIAL MEDIA ACCOUNTS</h3>
-          <div className="grid gap-3 justify-center">
-            {(s.social ?? []).map(l => <a key={l} className="flex items-center gap-3 italic text-sky-500 underline break-all" href={l} target="_blank" rel="noreferrer">
+          <h3 className="font-bold mt-4">SOCIAL MEDIA ACCOUNTS</h3>
+          <div className="grid gap-4 justify-center text-base">
+            {(s.social ?? []).map(l => <a key={l} className="flex items-center gap-3 font-semibold italic text-sev-blue hover:underline underline-offset-4 break-all" href={l} target="_blank" rel="noreferrer">
               <img src="/img/facebook.png" alt="Facebook" className="h-7 w-7 object-contain" />{l}</a>)}
-            {s.email && <a className="flex items-center gap-3 italic text-sky-500 underline" href={`mailto:${s.email}`}>
+            {s.email && <a className="flex items-center gap-3 font-semibold italic text-sev-blue hover:underline underline-offset-4" href={`mailto:${s.email}`}>
               <img src="/img/gmail.png" alt="Gmail" className="h-7 w-7 object-contain" />{s.email}</a>}
           </div>
         </div>}

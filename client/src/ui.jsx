@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 
 // ---------- formatting ----------
 const PHP = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
-export const peso = centavos => PHP.format((centavos ?? 0) / 100);
+const PHP_WHOLE = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
+// Whole amounts read "₱650,000" as in the decks; centavos keep both digits ("₱1,343.75").
+export const peso = centavos => ((centavos ?? 0) % 100 ? PHP : PHP_WHOLE).format((centavos ?? 0) / 100);
 export const toCentavos = pesos => Math.round(Number(String(pesos).replace(/[₱,\s]/g, '')) * 100);
 const DATE = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 const LONG = new Intl.DateTimeFormat('en-US', { month: 'long', day: '2-digit', year: 'numeric' });
@@ -18,10 +20,10 @@ export const ageOf = b => (b ? Math.floor((Date.now() - new Date(b)) / 31_557_60
 const BTN = { blue: 'bg-sev-blue', red: 'bg-red-600', grey: 'bg-gray-500', green: 'bg-green-700', navy: 'bg-sev-navy' };
 export function Btn({ color = 'blue', className = '', ...props }) {
   return <button type="button" {...props}
-    className={`${BTN[color]} text-white text-sm font-bold uppercase px-4 py-1.5 rounded shadow hover:brightness-110 disabled:opacity-50 ${className}`} />;
+    className={`${BTN[color]} text-white text-sm font-bold uppercase px-4 py-1.5 rounded shadow transition-[filter] hover:brightness-110 disabled:bg-gray-400 disabled:shadow-none disabled:hover:brightness-100 disabled:cursor-not-allowed ${className}`} />;
 }
 export const ListTitle = ({ children }) => (
-  <h2 className="mx-auto my-4 w-fit bg-sev-orange text-white font-bold text-xl uppercase px-6 py-1.5">{children}</h2>
+  <h2 className="mx-auto mt-6 mb-2 w-fit min-w-80 text-center bg-sev-orange text-white font-bold text-2xl uppercase px-8 py-1.5">{children}</h2>
 );
 export const ErrorText = ({ children }) => (children ? <p role="alert" className="text-red-600 font-semibold my-2">{children}</p> : null);
 export const DemoBox = ({ text }) => (text ? (
@@ -47,21 +49,38 @@ export const Panel = ({ title, children }) => (
 // Label over a grey value box, as on the deck's forms and pop-ups.
 export const Fact = ({ label, children, className = '' }) => (
   <div className={className}><div className="font-bold text-sm">{label}</div>
-    <div className="bg-gray-400/80 text-black text-center rounded-sm px-2 py-1 min-h-8 break-words">{children}</div></div>
+    <div className="fact-v bg-sev-field text-black text-center rounded-sm px-2 py-1 min-h-8 break-words">{children}</div></div>
 );
 // Buttons centered under a list, as on every deck list.
 export const Actions = ({ children }) => <div className="no-print flex flex-wrap justify-center gap-3 my-4">{children}</div>;
+
+// Drawn icons, one 2px stroke family (24px grid).
+const PATHS = {
+  left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', close: 'M6 6l12 12M18 6L6 18',
+  arrowLeft: 'M19 12H5m6-6l-6 6 6 6', arrowRight: 'M5 12h14m-6-6l6 6-6 6',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z',
+  eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6A17 17 0 002 12s3.5 7 10 7a9.7 9.7 0 005.4-1.6M9.9 9.9a3 3 0 004.2 4.2',
+};
+export const Icon = ({ name, className = 'size-5' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+    <path d={PATHS[name]} />
+  </svg>
+);
+
+// The decks' "←BACK" button.
+export const BackBtn = props => <Btn {...props} className="inline-flex items-center gap-1"><Icon name="arrowLeft" className="size-4" />Back</Btn>;
 
 // One photo at a time with ‹ › arrows.
 export function Carousel({ photos, alt }) {
   const [i, setI] = useState(0);
   const list = photos?.length ? photos : ['/img/logo.png'];
   const go = d => setI((i + d + list.length) % list.length);
+  const arrow = 'shrink-0 text-gray-300 hover:text-white disabled:opacity-30';
   return (
     <div className="flex items-center gap-1">
-      <button type="button" aria-label="Previous photo" onClick={() => go(-1)} className="text-5xl text-gray-300 px-1">‹</button>
-      <img src={list[i]} alt={`${alt} photo ${i + 1} of ${list.length}`} className="flex-1 min-w-0 h-72 object-cover" />
-      <button type="button" aria-label="Next photo" onClick={() => go(1)} className="text-5xl text-gray-300 px-1">›</button>
+      <button type="button" aria-label="Previous photo" disabled={list.length < 2} onClick={() => go(-1)} className={arrow}><Icon name="left" className="size-10" /></button>
+      <img src={list[i]} alt={`${alt} photo ${i + 1} of ${list.length}`} className="flex-1 min-w-0 aspect-[4/3] max-h-80 object-cover" />
+      <button type="button" aria-label="Next photo" disabled={list.length < 2} onClick={() => go(1)} className={arrow}><Icon name="right" className="size-10" /></button>
     </div>
   );
 }
@@ -76,22 +95,22 @@ export function SearchBar({ fields, onSearch }) {
   const f = fields.find(x => x.value === field);
   const submit = e => { e.preventDefault(); onSearch(field ? { field, q, from, to } : {}); };
   return (
-    <form onSubmit={submit} className="no-print flex flex-wrap items-end gap-3 my-3">
-      <span className="font-bold self-center">Search By:</span>
-      <select aria-label="Search by" value={field} onChange={e => { setField(e.target.value); setQ(''); }} className="bg-gray-300 font-bold">
+    <form onSubmit={submit} className="sev-search no-print flex flex-wrap items-center gap-x-6 gap-y-3 my-6 pl-[4%]">
+      <span className="font-bold">Search By:</span>
+      <select aria-label="Search by" value={field} onChange={e => { setField(e.target.value); setQ(''); }}>
         <option value="">ALL</option>
         {fields.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
       </select>
       {f?.kind === 'date' && <>
-        <Field label="From:"><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
-        <Field label="To:"><input type="date" value={to} onChange={e => setTo(e.target.value)} /></Field>
+        <label className="flex items-center gap-2 text-base font-bold">From:<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
+        <label className="flex items-center gap-2 text-base font-bold">To:<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
       </>}
       {f?.kind === 'select' && (
         <select aria-label={f.label} value={q} onChange={e => setQ(e.target.value)}>
-          <option value="">Choose…</option>
-          {f.options.map(o => <option key={o}>{o}</option>)}
+          <option value="">ALL</option>
+          {f.options.map(o => <option key={o} value={o}>{o.toUpperCase()}</option>)}
         </select>)}
-      {f && !f.kind && <input aria-label={f.label} value={q} onChange={e => setQ(e.target.value)} placeholder={f.label} />}
+      {f && !f.kind && <input aria-label={f.label} value={q} onChange={e => setQ(e.target.value)} className="w-56" />}
       <Btn type="submit">Search</Btn>
     </form>
   );
@@ -138,7 +157,7 @@ export function Modal({ open, onClose, title, children, wide, dark }) {
       {open && <>
         <div className="sticky top-0 z-10 flex items-center bg-sev-table text-white">
           <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>
-          <button type="button" aria-label="Close" onClick={onClose} className="no-print text-xl font-bold px-3">✕</button>
+          <button type="button" aria-label="Close" onClick={onClose} className="no-print px-3 py-2 hover:bg-white/15"><Icon name="close" /></button>
         </div>
         <div className={`p-5 ${dark ? 'bg-sev-navy text-white' : 'bg-gray-200'}`}>{children}</div>
       </>}

@@ -56,19 +56,27 @@ export function Dues() {
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
   const state = useApi(`/payments/dues?month=${month}`);
   const [paying, setPaying] = useState(null);
-  const total = state.data?.dues.reduce((a, d) => a + d.total, 0) ?? 0;
+  const [find, setFind] = useState({});
+  // The dues list is small (one row per unpaid installment up to the month), so Search By filters it here.
+  const rows = state.data?.dues.filter(d => (find.field === 'dueDate'
+    ? (!find.from || d.dueDate.slice(0, 10) >= find.from) && (!find.to || d.dueDate.slice(0, 10) <= find.to)
+    : !find.field || String(d[find.field] ?? '').toLowerCase().includes(find.q.toLowerCase())));
+  const total = rows?.reduce((a, d) => a + d.total, 0) ?? 0;
   return (
     <div>
-      <ListTitle>List of Payment Dues</ListTitle>
+      <ListTitle>List of Payment Due’s</ListTitle>
       <div className="print-only text-center font-bold">LIST OF PAYMENT DUES – up to {month} · PREPARED BY: {fullName(user)} · {stamp()}</div>
-      <div className="no-print flex gap-3 items-end my-3">
-        <Field label="Due up to month:"><input type="month" value={month} onChange={e => setMonth(e.target.value)} /></Field>
+      <div className="flex flex-wrap items-center justify-between gap-x-6">
+        <SearchBar onSearch={setFind} fields={[{ value: 'ownerId', label: 'OWNER ID' }, { value: 'name', label: 'OWNER NAME' },
+          { value: 'unit', label: 'UNIT NAME' }, { value: 'dueDate', label: 'DUE DATE', kind: 'date' }]} />
+        <label className="no-print flex items-center gap-2 text-base font-bold pr-[4%]">Due up to:
+          <input type="month" value={month} onChange={e => setMonth(e.target.value)} className="bg-sev-field border-0 rounded-md py-1.5" /></label>
       </div>
       <Loading state={state} />
-      <Table rows={state.data?.dues.map(d => ({ ...d, _id: `${d.owner}-${d.no}` }))} cols={[
+      <Table rows={rows?.map(d => ({ ...d, _id: `${d.owner}-${d.no}` }))} cols={[
         { key: 'ownerId', label: 'Owner ID' }, { key: 'name', label: 'Owner Name' }, { key: 'unit', label: 'Unit Name' },
         { key: 'frequency', label: 'Payment Frequency' }, { key: 'a', label: 'Amount Due', render: d => peso(d.amount) },
-        { key: 'p', label: 'Penalty', render: d => peso(d.penalty) }, { key: 't', label: 'Total Amount Due', render: d => peso(d.total) },
+        { key: 'p', label: 'Penalty', render: d => (d.penalty ? peso(d.penalty) : '') }, { key: 't', label: 'Total Amount Due', render: d => peso(d.total) },
         { key: 'd', label: 'Due Date', render: d => <span className={d.penalty ? 'text-red-600 font-bold' : ''}>{date(d.dueDate)}</span> },
         ...(user.role === 'accounting' ? [{ key: 'pay', label: 'Action', render: d => <Btn className="no-print" onClick={() => setPaying(d.owner)}>Pay</Btn> }] : []),
       ]} />
@@ -96,7 +104,7 @@ export function Records() {
         { key: 'u', label: 'Unit Name', render: p => unitLabel(p.owner?.house) },
         // Reservation and transfer fees have no frequency; name the fee instead.
         { key: 'f', label: 'Payment Frequency', render: p => (p.type === 'Monthly Amortization' ? p.owner?.frequency : p.type) },
-        { key: 'a', label: 'Amount Due', render: p => peso(p.amount) }, { key: 'p', label: 'Penalty', render: p => peso(p.penalty) },
+        { key: 'a', label: 'Amount Due', render: p => peso(p.amount) }, { key: 'p', label: 'Penalty', render: p => (p.penalty ? peso(p.penalty) : '') },
         { key: 't', label: 'Total Amount Due', render: p => peso(p.amount + p.penalty) }, { key: 'dd', label: 'Due Date', render: p => date(p.dueDate) },
         { key: 'r', label: 'Amount Paid', render: p => peso(p.received - p.change) }, { key: 'b', label: 'Balance', render: p => peso(p.balance) },
         { key: 'd', label: 'Date of Payment', render: p => date(p.createdAt) },

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Btn, Carousel, ErrorText, Fact, Loading, Modal, ageOf, date, peso, useConfirm } from '../../ui.jsx';
+import { BackBtn, Btn, Carousel, ErrorText, Fact, Loading, Modal, ageOf, date, peso, useConfirm } from '../../ui.jsx';
 
 const TILE = { available: 'bg-green-600', reserved: 'bg-yellow-500', sold: 'bg-red-700' };
 export const monthlyOf = m => Math.floor((m.price - m.reservationFee) / (m.yearsToPay * 12));
@@ -92,7 +92,7 @@ export default function UnitDetails() {
   return (
     <section className="mx-auto max-w-6xl bg-sev-navy text-white p-4">
       <div className="grid grid-cols-[auto_1fr_auto] items-center mb-3">
-        <Btn onClick={() => navigate(-1)}>&lt;- Back</Btn>
+        <BackBtn onClick={() => navigate(-1)} />
         <h2 className="text-center text-2xl font-bold">{m.name} {m.unitType}</h2><span />
       </div>
       <div className="grid lg:grid-cols-2 gap-6">
@@ -100,7 +100,7 @@ export default function UnitDetails() {
           <Carousel photos={m.photos} alt={m.name} />
           {m.mapImage && <div className="mt-4"><h4 className="font-bold text-center">UNIT MAP:</h4><img src={m.mapImage} alt={`${m.name} unit map`} className="w-full bg-white" /></div>}
         </div>
-        <div className="border border-gray-500 p-4">
+        <div className="border border-gray-500 p-4 [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white">
           <UnitFacts m={m} house={house} />
           {!user && <Link to="/contact" className="block w-fit mx-auto mt-4"><Btn>Contact Now!</Btn></Link>}
           {user && <>

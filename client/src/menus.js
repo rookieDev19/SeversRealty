@@ -11,6 +11,6 @@ export const MENUS = {
   liaison: [['Applications', '/applications'], ['Homeowners', '/owners'], ['Land Title', '/land-title'], ['Home/Units', '/home-units'],
     ['News & Announcement', '/news'], ['Requests', '/requests'], ['Contact Us', '/contact'], ['About Us', '/about'], ['My Account', '/account']]
     .map(([l, to]) => [l.toUpperCase(), to]),
-  client: [['My.Applications', '/my-applications'], ['My.Home', '/my-home'], ['My.Payment', '/my-payments'], ['Home/Units', '/home-units'],
-    ['Requests', '/requests'], ['Contact Us', '/contact'], ['About Us', '/about'], ['My Account', '/account']],
+  client: [['My.APPLICATIONS', '/my-applications'], ['My.HOME', '/my-home'], ['My.PAYMENT', [['Due', '/my-payments/due'], ['Records', '/my-payments/records']]], ['HOME/UNITS', '/home-units'],
+    ['REQUESTS', '/requests'], ['CONTACT US', '/contact'], ['ABOUT US', '/about'], ['MY ACCOUNT', '/account']],
 };

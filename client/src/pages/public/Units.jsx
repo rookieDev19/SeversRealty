@@ -15,7 +15,7 @@ export function UnitFilters({ phases, onSearch }) {
     onSearch({ phase: v.phase || undefined, ...(v.field === 'dateBuilt' ? { from: v.from, to: v.to } : v.field ? { [v.field]: v.q } : {}) });
   };
   return (
-    <form onSubmit={submit} className="no-print flex flex-wrap items-center gap-3 my-4 font-bold [&_select]:bg-gray-300 [&_select]:text-black [&_input]:text-black">
+    <form onSubmit={submit} className="sev-search no-print flex flex-wrap items-center gap-3 my-5 font-bold">
       <label className="flex items-center gap-2">PHASE:
         <select value={v.phase} onChange={set('phase')}>
           <option value="">ALL</option>{phases.map(p => <option key={p._id} value={p._id}>{p.name.toUpperCase()}</option>)}
@@ -58,7 +58,7 @@ export default function Units() {
             <span className="absolute inset-0 hidden group-hover:flex group-focus:flex items-center justify-center bg-black/40 text-white text-2xl font-bold">VIEW</span>
           </div>
           <div className="bg-gray-300 text-center font-bold py-1.5 border border-black">{m.name} - {m.unitType}</div>
-          <div className="bg-sev-blue text-white text-center py-1.5">starts at {peso(m.reservationFee).replace('.00', '').replace('₱', 'Php')}</div>
+          <div className="bg-sev-blue text-white text-center py-1.5">starts at {peso(m.reservationFee).replace('₱', 'Php')}</div>
         </Link>
       ))}
     </div>

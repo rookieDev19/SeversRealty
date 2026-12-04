@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Actions, Btn, ErrorText, Field, ListTitle, Loading, Modal, useConfirm } from '../../ui.jsx';
+import { Icon, Actions, Btn, ErrorText, Field, ListTitle, Loading, Modal, useConfirm } from '../../ui.jsx';
 
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
@@ -60,8 +60,8 @@ export default function News() {
             <p className="text-lg uppercase">{DAY.format(new Date(n.createdAt))} | <span className="text-sev-blue underline">{n.tags}</span></p>
             {n.image && <img src={n.image} alt="" className="w-full h-56 object-cover my-3" />}
             <div className="flex gap-4 text-4xl text-sev-navy font-bold">
-              <button type="button" aria-label="Newer post" disabled={i === 0} onClick={() => setI(i - 1)} className="disabled:opacity-30">&larr;</button>
-              <button type="button" aria-label="Older post" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} className="disabled:opacity-30">&rarr;</button>
+              <button type="button" aria-label="Newer post" disabled={i === 0} onClick={() => setI(i - 1)} className="disabled:opacity-30"><Icon name="arrowLeft" className="size-9" /></button>
+              <button type="button" aria-label="Older post" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} className="disabled:opacity-30"><Icon name="arrowRight" className="size-9" /></button>
               <span className="text-sm self-center">{i + 1} of {list.length}</span>
             </div>
           </div>

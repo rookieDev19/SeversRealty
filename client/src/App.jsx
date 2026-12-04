@@ -2,7 +2,7 @@ import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { useAuth, STAFF } from './auth.jsx';
 import { api, useApi } from './api.js';
 import { MENUS } from './menus.js';
-import { Btn, useConfirm } from './ui.jsx';
+import { Icon, Btn, useConfirm } from './ui.jsx';
 import Units from './pages/public/Units.jsx';
 import UnitDetails from './pages/public/UnitDetails.jsx';
 import Guide from './pages/public/Guide.jsx';
@@ -23,16 +23,15 @@ import Requests from './pages/staff/Requests.jsx';
 import { SystemSettings, Users } from './pages/staff/Settings.jsx';
 import MyApplications from './pages/client/MyApplications.jsx';
 import MyHome from './pages/client/MyHome.jsx';
-import MyPayments from './pages/client/MyPayments.jsx';
 
 function Header({ system }) {
   const s = useApi('/content/settings').data?.settings ?? {};
   return (
-    <header className="bg-sev-red text-white flex items-center gap-4 px-4 py-2" style={s.headerColor ? { backgroundColor: s.headerColor } : undefined}>
-      <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="h-16 w-16 object-contain" /></Link>
-      <div className="flex-1 text-center pr-20">
-        <div className="text-3xl font-bold tracking-wide">{s.systemName || 'SEVER’S REALTY'}</div>
-        {system && <div className="text-xl font-bold">DEVELOPMENT MANAGEMENT SYSTEM</div>}
+    <header className="bg-sev-red text-white grid grid-cols-[6rem_1fr_6rem] items-center px-3 py-2 min-h-24" style={s.headerColor ? { backgroundColor: s.headerColor } : undefined}>
+      <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="size-20 object-contain" /></Link>
+      <div className="text-center font-bold leading-tight">
+        <div className="text-[clamp(1.5rem,3.2vw,2.6rem)] tracking-wide">{s.systemName || 'SEVER’S REALTY'}</div>
+        {system && <div className="text-[clamp(1rem,2.4vw,2rem)]">DEVELOPMENT MANAGEMENT SYSTEM</div>}
       </div>
     </header>
   );
@@ -48,11 +47,11 @@ function PublicChrome() {
     <>
       <Header />
       <div className="no-print flex flex-col items-end gap-2 px-6 py-3 font-bold">
-        <div className="flex gap-8 text-lg">
-          <NavLink to="/contact">CONTACT US</NavLink>
-          <NavLink to="/about">ABOUT US</NavLink>
+        <div className="flex gap-10 text-xl">
+          <NavLink to="/contact" className="hover:underline underline-offset-4">CONTACT US</NavLink>
+          <NavLink to="/about" className="hover:underline underline-offset-4">ABOUT US</NavLink>
         </div>
-        <Link to="/login"><Btn>Login</Btn></Link>
+        <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 rounded shadow hover:brightness-110">Login</span></Link>
       </div>
       <main className="px-6 pb-10"><Outlet /></main>
     </>
@@ -64,7 +63,7 @@ function AppChrome({ user }) {
   const navigate = useNavigate();
   const [confirmEl, ask] = useConfirm();
   const { pathname } = useLocation();
-  const item = ({ isActive }) => `px-3 py-1 rounded text-left ${isActive ? 'bg-gray-600 text-white' : 'hover:bg-gray-400'}`;
+  const item = ({ isActive }) => `block px-3 py-1.5 rounded-sm text-left whitespace-nowrap ${isActive ? 'bg-[#595959] text-white' : 'hover:bg-black/10'}`;
   const logout = async () => {
     if (!await ask('Are you sure you want to logout?')) return;
     await api('/auth/logout', { method: 'POST' });
@@ -74,21 +73,21 @@ function AppChrome({ user }) {
   return (
     <>
       <div className="no-print"><Header system /></div>
-      <nav className="no-print bg-sev-menu flex flex-wrap gap-1 px-2 py-1" aria-label="Main menu">
+      <nav className="no-print bg-sev-menu flex flex-wrap gap-x-2 px-3 text-[clamp(0.8rem,1.35vw,1.1rem)]" aria-label="Main menu">
         {MENUS[user.role].map(([label, to]) => (typeof to === 'string'
           ? <NavLink key={to} to={to} className={item}>{label}</NavLink>
           : <div key={label} className="relative group">
-            <button type="button" aria-haspopup="true" className={item({ isActive: to.some(([, p]) => pathname.startsWith(p)) })}>{label} ▾</button>
+            <button type="button" aria-haspopup="true" className={item({ isActive: to.some(([, p]) => pathname.startsWith(p)) })}><span className="inline-flex items-center gap-1">{label}<Icon name="down" className="size-4" /></span></button>
             <div className="hidden group-hover:flex group-focus-within:flex flex-col absolute z-30 bg-sev-menu shadow min-w-44">
               {to.map(([l, p]) => <NavLink key={p} to={p} className={item}>{l.toUpperCase()}</NavLink>)}
             </div>
           </div>))}
       </nav>
-      <div className="no-print flex flex-col items-end gap-1 px-6 pt-2">
-        <span className="font-bold">Welcome, {user.firstName}!</span>
-        <Btn color="red" onClick={logout}>Logout</Btn>
+      <div className="no-print flex flex-col items-end gap-1.5 px-6 pt-2">
+        <span className="font-bold text-lg">Welcome, {user.firstName}!</span>
+        <Btn color="red" className="min-w-28" onClick={logout}>Logout</Btn>
       </div>
-      <main className="px-6 pb-10">
+      <main className="px-[2.5%] pb-12">
         {user.mustChangePassword && (
           <p className="no-print bg-yellow-100 border border-yellow-500 p-2 my-2">You are using a temporary password. <Link className="underline font-bold" to="/account?change=1">Change it now</Link>.</p>
         )}
@@ -158,7 +157,9 @@ export default function App() {
         <Route element={<Gate roles={['client']} />}>
           <Route path="my-applications" element={<MyApplications />} />
           <Route path="my-home" element={<MyHome />} />
-          <Route path="my-payments" element={<MyPayments />} />
+          <Route path="my-payments" element={<Navigate to="/my-payments/due" replace />} />
+          <Route path="my-payments/due" element={<Dues />} />
+          <Route path="my-payments/records" element={<Records />} />
         </Route>
         <Route path="*" element={<p className="p-6 font-bold">Page not found.</p>} />
       </Route>

@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Open Sans, the decks' face, self-hosted so the offline demo keeps it (variable font: one file per subset). */
+@font-face {
+  font-family: "Open Sans"; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url("/fonts/open-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+20B1, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Open Sans"; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url("/fonts/open-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @theme {
   --color-sev-red: #7f0000;
   --color-sev-menu: #ada9a9;
@@ -10,13 +22,33 @@
   --color-sev-blue: #2e75b6;
   --color-sev-row: #d0d5ea;
   --color-sev-row-alt: #e9ebf5;
+  --color-sev-field: #bfbfbf;
   --font-sans: "Open Sans", "Segoe UI", Calibri, Arial, sans-serif;
 }
 
-body { @apply bg-white text-black; }
-input, select, textarea { @apply border border-gray-400 rounded px-2 py-1 bg-white text-black; }
-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
-label { @apply text-sm font-semibold; }
+/* Element defaults sit in the base layer so a utility class on the element still wins. */
+@layer base {
+  body { @apply bg-white text-black antialiased; }
+  input, select, textarea { @apply border border-gray-400 rounded px-2 py-1 bg-white text-black; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  label { @apply text-sm font-semibold; }
+  /* The decks' drop-down: a solid black triangle on the right. */
+  select { appearance: none; padding-right: 1.75rem; background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 0.7rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M0 0h10L5 8z'/%3E%3C/svg%3E"); }
+}
+
+/* "Search By" controls: grey rounded boxes with bold centred text, as on every deck list. */
+@layer components {
+  .sev-search select, .sev-search input:not([type=date]) { @apply bg-sev-field border-0 rounded-md font-bold text-center min-w-32 py-1.5; }
+  .sev-search input[type=date] { @apply bg-sev-field border-0 rounded-md py-1.5; }
+  .sev-search select { width: 11rem; text-overflow: ellipsis; }
+}
+
+/* Browser surfaces carry the palette too. */
+::selection { background: var(--color-sev-orange); color: #fff; }
+:focus-visible { outline: 2px solid var(--color-sev-blue); outline-offset: 2px; }
+html { scrollbar-color: #8a8686 #ececec; }
+td { font-variant-numeric: tabular-nums; }
 
 @media print {
   .no-print { display: none !important; }
