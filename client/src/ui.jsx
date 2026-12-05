@@ -217,7 +217,8 @@ export function Modal({ open, onClose, title, children, wide, narrow, dark }) {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} className={`m-auto rounded p-0 max-h-[92vh] ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+    // React passes a nested dialog's close up to this one; only react to our own.
+    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92vh] ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
       {open && <>
         <div className="sticky top-0 z-10 flex items-center bg-sev-table text-white">
           <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>
@@ -239,7 +240,7 @@ export function useConfirm() {
       <p className="mb-4">{state?.text}</p>
       <div className="flex gap-3 justify-end">
         <Btn onClick={() => done(true)}>Yes</Btn>
-        <Btn color="grey" onClick={() => done(false)}>Cancel</Btn>
+        <Btn color="grey" onClick={() => done(false)}>No</Btn>
       </div>
     </Modal>
   );

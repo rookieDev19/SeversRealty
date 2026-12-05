@@ -57,6 +57,12 @@ test('png photo accepted; exe renamed .png rejected and not kept; 6 MB rejected'
   const big = await admin.post('/api/units/models').field(model({ name: 'Big', unitType: 'Duplex' }))
     .attach('photos', Buffer.concat([PNG, Buffer.alloc(6 * 1024 * 1024)]), { filename: 'big.png', contentType: 'image/png' });
   assert.equal(big.status, 400);
+  // Up to 10 photos per unit: 11 at once is refused and none are kept.
+  let eleven = admin.post('/api/units/models').field(model({ name: 'Many', unitType: 'Duplex' }));
+  for (let i = 0; i < 11; i++) eleven = eleven.attach('photos', PNG, { filename: `p${i}.png`, contentType: 'image/png' });
+  eleven = await eleven;
+  assert.equal(eleven.status, 400);
+  assert.match(eleven.body.error, /up to 10 photos/);
   assert.equal(fs.readdirSync(IMG_DIR).length, before + 1);
   fs.rmSync(new URL(ok.body.model.photos[0].replace('/uploads/img/', ''), IMG_DIR));
 });

@@ -27,7 +27,7 @@ export const requirements = make('req', ['image/jpeg', 'image/png', 'application
 
 export const uploadedFiles = req => (Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat())
   .concat(req.file ? [req.file] : []);
-export const removeUploads = req => uploadedFiles(req).forEach(f => fs.rm(f.path, { force: true }, () => {}));
+export const removeUploads = req => uploadedFiles(req).forEach(f => fs.rmSync(f.path, { force: true }));
 
 // The browser's MIME type is only a claim; check the file's first bytes too.
 export function verifyMagic(req, res, next) {

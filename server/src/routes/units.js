@@ -7,7 +7,12 @@ import { escapeRegex, pick } from './users.js';
 const FIELDS = ['name', 'unitType', 'phase', 'location', 'lotArea', 'floorArea', 'bedrooms', 'bathrooms', 'storeys',
   'price', 'reservationFee', 'paymentFrequency', 'yearsToPay', 'dateBuilt'];
 const imgUrl = f => `/uploads/img/${f.filename}`;
-const upload = [images.fields([{ name: 'photos', maxCount: 12 }, { name: 'map', maxCount: 1 }]), verifyMagic];
+// A unit shows up to 10 photos. multer's cap only bounds the upload; the rule itself is checked with a clear message.
+const MAX_PHOTOS = 10;
+const upload = [images.fields([{ name: 'photos', maxCount: 13 }, { name: 'map', maxCount: 1 }]), verifyMagic];
+const checkPhotoCount = (has, req) => {
+  if (has + (req.files?.photos?.length ?? 0) > MAX_PHOTOS) throw httpError(400, `A unit can have up to ${MAX_PHOTOS} photos.`);
+};
 const manage = requireRole('it_admin', 'admin_manager');
 
 export async function withCounts(models) {
@@ -43,6 +48,7 @@ unitsRouter.get('/models/:id', async (req, res) => {
 });
 
 unitsRouter.post('/models', manage, upload, async (req, res) => {
+  checkPhotoCount(0, req);
   const model = await UnitModel.create({
     ...pick(req.body, FIELDS), homeId: await nextId('home', 'H', 5),
     photos: (req.files?.photos ?? []).map(imgUrl), mapImage: req.files?.map?.[0] && imgUrl(req.files.map[0]),
@@ -53,8 +59,9 @@ unitsRouter.post('/models', manage, upload, async (req, res) => {
 unitsRouter.put('/models/:id', manage, upload, async (req, res) => {
   const model = await UnitModel.findById(req.params.id);
   if (!model) throw httpError(404, 'Not found');
+  checkPhotoCount(model.photos.length, req);
   Object.assign(model, pick(req.body, FIELDS));
-  if (req.files?.photos) model.photos = [...model.photos, ...req.files.photos.map(imgUrl)].slice(-12);
+  if (req.files?.photos) model.photos = [...model.photos, ...req.files.photos.map(imgUrl)];
   if (req.files?.map) model.mapImage = imgUrl(req.files.map[0]);
   await model.save();
   res.json({ model });

@@ -20,6 +20,7 @@ function ModelForm({ model, phases, onClose }) {
   const [confirmEl, ask] = useConfirm();
   const save = async e => {
     e.preventDefault();
+    if ((model?.photos.length ?? 0) + photos.length > 10) return setErr(`A unit can have up to 10 photos${model ? ` (it has ${model.photos.length})` : ''}.`);
     if (!await ask(model ? 'Are you sure you want to update this unit?' : 'Are you sure you want to add this new housing unit?')) return;
     const fd = new FormData();
     for (const [k] of FIELDS) if (v[k] !== undefined && v[k] !== '' && v[k] !== null) fd.append(k, ['price', 'reservationFee'].includes(k) ? toCentavos(v[k]) : v[k]);
@@ -38,7 +39,7 @@ function ModelForm({ model, phases, onClose }) {
               : <input type={kind || 'text'} step="any" min="0" required={['name', 'price', 'reservationFee', 'yearsToPay'].includes(k)} value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} />}
           </Field>
         ))}
-        <Field label="UPLOAD IMAGES OF THE UNIT (up to 12):"><input type="file" multiple accept="image/jpeg,image/png" onChange={e => setPhotos(e.target.files)} /></Field>
+        <Field label="UPLOAD IMAGES OF THE UNIT (up to 10):"><input type="file" multiple accept="image/jpeg,image/png" onChange={e => setPhotos(e.target.files)} /></Field>
         <Field label="MAP LOCATION:"><input type="file" accept="image/jpeg,image/png" onChange={e => setMap(e.target.files[0])} /></Field>
         <div className="md:col-span-3"><ErrorText>{err}</ErrorText></div>
         <div className="md:col-span-3 flex gap-2"><Btn type="submit">{model ? 'Save' : 'Add Unit'}</Btn><Btn color="grey" onClick={() => onClose(false)}>Cancel</Btn></div>

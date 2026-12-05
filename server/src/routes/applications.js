@@ -49,6 +49,12 @@ async function assertPaidUp(client) {
   if (await Owner.exists({ client, accountState: 'Active', 'schedule.status': 'due' })) throw httpError(409, UNPAID_HOME);
 }
 
+// One application at a time: a client with one still Pending or For Payment cannot start another.
+export const PENDING_APPLICATION = 'This client already has a pending application. Finish or cancel it first.';
+async function assertNoPendingApplication(client) {
+  if (await Application.exists({ client, status: { $in: ['Pending', 'For Payment'] } })) throw httpError(409, PENDING_APPLICATION);
+}
+
 // Resolves the buyer for an application or assumption: a verified new email, or an existing client.
 export async function resolveClient(body) {
   if (body.existingUserId) {
@@ -77,6 +83,7 @@ applicationsRouter.post('/', liaison, reqFiles, verifyMagic, async (req, res) =>
   const missing = needed.filter(r => !req.files?.[r]);
   if (missing.length) throw httpError(400, `Please upload all requirements (missing: ${missing.join(', ')}).`);
   const buyer = await resolveClient(req.body);
+  if (buyer.user) await assertNoPendingApplication(buyer.user._id);
 
   const house = await holdHouse(req.body.houseId);
   if (!house) throw httpError(409, HOUSE_GONE);
@@ -105,8 +112,7 @@ applicationsRouter.post('/avail', requireRole('client'), async (req, res) => {
   const house = await House.findOne({ _id: req.body.houseId, status: 'available' });
   if (!house) throw httpError(409, HOUSE_GONE);
   await assertPaidUp(req.user._id);
-  if (await Application.exists({ client: req.user._id, house: house._id, status: { $in: ['Pending', 'For Payment'] } }))
-    throw httpError(409, 'You already applied for this house.');
+  await assertNoPendingApplication(req.user._id);
   const application = await Application.create({
     appId: await nextId('application', 'APP-', 4), client: req.user._id, house: house._id,
     form: { ...pick(req.user.toObject(), FORM), email: req.user.email }, status: 'Pending',

@@ -123,6 +123,10 @@ test('another unit only after every home the client owns is fully paid', async (
   assert.equal((await submit(liaison, { house, existingUserId: client })).status, 409);
   await Owner.updateOne({ _id: ownerId }, { $set: { 'schedule.$[].status': 'paid' } });
   assert.equal((await c.post('/api/applications/avail').send({ houseId: house._id })).status, 201);
+  // One pending application at a time, whether the client avails or the liaison applies for them.
+  const other = await makeHouse();
+  assert.equal((await c.post('/api/applications/avail').send({ houseId: other._id })).status, 409);
+  assert.equal((await submit(liaison, { house: other, existingUserId: client })).status, 409);
 });
 
 test('search by applicant and status; requirement file served to staff only', async () => {
