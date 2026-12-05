@@ -4,3 +4,4 @@ server/uploads/*
 !server/uploads/.gitkeep
 client/dist/
 .superpowers/
+.vercel/

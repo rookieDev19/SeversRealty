@@ -7,17 +7,13 @@ import { issueReceipt } from './routes/payments.js';
 import { penaltyFor } from './money.js';
 // Mongoose drops createdAt from updates (it is immutable), so backdated receipts are written straight to the collection.
 const backdate = (doc, at) => doc.collection.updateOne({ _id: doc._id }, { $set: { createdAt: at } });
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { UPLOAD_DIR } from './upload.js';
+import { readFileSync } from 'node:fs';
+import { saveFile } from './upload.js';
 
 // The applicant photo from the decks' APPLICATION FORM, stored like an uploaded photo.
 const DEMO_PHOTO = 'demo-applicant.jpg';
-mkdirSync(`${UPLOAD_DIR}req`, { recursive: true });
-copyFileSync(fileURLToPath(new URL('../../client/public/img/applicant.jpg', import.meta.url)), `${UPLOAD_DIR}req/${DEMO_PHOTO}`);
 // The seeded assumption's signed agreement (drawn for this demo, in the decks' wording), stored like an upload.
 const DEMO_AGREEMENT = 'demo-assumption-agreement.png';
-copyFileSync(fileURLToPath(new URL('../seed-files/assumption-agreement.png', import.meta.url)), `${UPLOAD_DIR}req/${DEMO_AGREEMENT}`);
 
 const PASSWORD = 'Passw0rd!';
 const peso = n => Math.round(n * 100);
@@ -25,6 +21,8 @@ const peso = n => Math.round(n * 100);
 await mongoose.connect(process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/severs');
 await mongoose.connection.dropDatabase();
 await mongoose.connection.syncIndexes();
+await saveFile('req', DEMO_PHOTO, readFileSync(new URL('../../client/public/img/applicant.jpg', import.meta.url)));
+await saveFile('req', DEMO_AGREEMENT, readFileSync(new URL('../seed-files/assumption-agreement.png', import.meta.url)));
 const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
 async function user(role, email, firstName, middleName, lastName, extra = {}) {

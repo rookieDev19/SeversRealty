@@ -72,7 +72,7 @@ export function Dues() {
       <PrintHead title="List of Payment Due’s" note={`Due up to ${month}`} />
       <SearchBar onSearch={setFind} fields={[{ value: 'ownerId', label: 'OWNER ID' }, { value: 'name', label: 'OWNER NAME' },
         { value: 'unit', label: 'UNIT NAME' }, { value: 'dueDate', label: 'DUE DATE', kind: 'date' }]} />
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={rows?.map(d => ({ ...d, _id: `${d.owner}-${d.no}` }))} cols={[
         { key: 'ownerId', label: 'Owner ID' }, { key: 'name', label: 'Owner Name' }, { key: 'unit', label: 'Unit Name' },
         { key: 'frequency', label: 'Payment Frequency' }, { key: 'a', label: 'Amount Due', render: d => peso(d.amount) },
@@ -102,7 +102,7 @@ export function Records() {
       <ListTitle>List of Payments Record</ListTitle>
       <PrintHead title="List of Payments Record" />
       <SearchBar onSearch={search} fields={fields} />
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={state.data?.payments} onRow={setOpen} cols={[
         { key: 'trxId', label: 'Transaction ID No.' }, { key: 'n', label: 'Owner Name', render: p => fullName(p.client) },
         { key: 'u', label: 'Unit Name', render: p => unitLabel(p.owner?.house) },
@@ -153,7 +153,7 @@ function TransactionDetails({ p, onClose }) {
         <Actions><Btn onClick={() => setPick(null)}>Back</Btn><Btn color="navy" onClick={() => navigate(`/receipt/${x.trxId}`)}>Official Receipt</Btn></Actions>
       </> : <>
         <h4 className="text-center font-bold mb-2">PAYMENT HISTORY</h4>
-        <Loading state={owner} />
+        <Loading state={owner} table />
         <Table rows={history} onRow={setPick} selected={p._id} cols={[
           { key: 'receiptNo', label: 'OR Number' }, { key: 'trxId', label: 'Transaction ID No.' }, { key: 'type', label: 'Payment Type' },
           { key: 'a', label: 'Amount', render: h => peso(h.amount + h.penalty) }, { key: 'd', label: 'Date of Payment', render: h => date(h.createdAt) },

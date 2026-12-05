@@ -10,7 +10,7 @@ export default function MyApplications() {
   return (
     <div>
       <ListTitle>List of Applications</ListTitle>
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={state.data?.applications} onRow={a => setOpen(a._id)} cols={appCols} />
       <p className="text-sm mt-2 text-center">Click an application to view your application form and applied unit.
         Applications that are <b>For Payment</b> are waiting for the reservation fee at the cashier.</p>

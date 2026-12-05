@@ -23,7 +23,7 @@ export default function LandTitle() {
   return (
     <div>
       <ListTitle>List of Home Owners for Land Title</ListTitle>
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={state.data?.owners} onRow={setOpen} cols={[
         { key: 'ownerId', label: "Owner's ID" }, { key: 'n', label: "Owner's Name", render: x => fullName(x.client) },
         { key: 'u', label: 'Unit Name', render: x => unitLabel(x.house) }, { key: 't', label: 'Unit Type', render: x => x.house.model.unitType },

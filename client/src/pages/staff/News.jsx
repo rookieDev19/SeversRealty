@@ -58,7 +58,7 @@ export default function News() {
         <article className="bg-gray-300 p-5 grid md:grid-cols-[minmax(0,2fr)_3fr] gap-6">
           <div>
             <p className="text-lg uppercase">{DAY.format(new Date(n.createdAt))} | <span className="text-sev-blue underline">{n.tags}</span></p>
-            {n.image && <img src={n.image} alt="" className="w-full h-56 object-cover my-3" />}
+            {n.image && <img loading="lazy" decoding="async" src={n.image} alt="" className="w-full h-56 object-cover my-3" />}
             <div className="flex gap-4 text-4xl text-sev-navy font-bold">
               <button type="button" aria-label="Newer post" disabled={i === 0} onClick={() => setI(i - 1)} className="disabled:opacity-30"><Icon name="arrowLeft" className="size-9" /></button>
               <button type="button" aria-label="Older post" disabled={i >= list.length - 1} onClick={() => setI(i + 1)} className="disabled:opacity-30"><Icon name="arrowRight" className="size-9" /></button>

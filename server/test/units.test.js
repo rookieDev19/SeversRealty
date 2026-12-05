@@ -1,10 +1,10 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import mongoose from 'mongoose';
 import { setup, teardown, makeUser, agentFor, api } from './helpers.js';
 import { Phase } from '../src/models.js';
 
-const IMG_DIR = new URL('../uploads/img/', import.meta.url);
+const stored = () => mongoose.connection.db.collection('img.files').countDocuments();
 const PNG = Buffer.from('89504E470D0A1A0A0000000D49484452', 'hex');
 const EXE = Buffer.from('4D5A90000300000004000000FFFF0000', 'hex');
 let admin, phase;
@@ -46,7 +46,7 @@ test('client cannot create a model', async () => {
 });
 
 test('png photo accepted; exe renamed .png rejected and not kept; 6 MB rejected', async () => {
-  const before = fs.readdirSync(IMG_DIR).length;
+  const before = await stored();
   const ok = await admin.post('/api/units/models').field(model({ name: 'Ziva', unitType: 'Single-Detached' }))
     .attach('photos', PNG, { filename: 'a.png', contentType: 'image/png' });
   assert.equal(ok.status, 201);
@@ -63,8 +63,12 @@ test('png photo accepted; exe renamed .png rejected and not kept; 6 MB rejected'
   eleven = await eleven;
   assert.equal(eleven.status, 400);
   assert.match(eleven.body.error, /up to 10 photos/);
-  assert.equal(fs.readdirSync(IMG_DIR).length, before + 1);
-  fs.rmSync(new URL(ok.body.model.photos[0].replace('/uploads/img/', ''), IMG_DIR));
+  assert.equal(await stored(), before + 1);
+  // The stored photo is served back, byte for byte.
+  const got = await api().get(ok.body.model.photos[0]).buffer(true);
+  assert.equal(got.status, 200);
+  assert.deepEqual(Buffer.from(got.body), PNG);
+  assert.equal((await api().get('/uploads/img/missing.png')).status, 404);
 });
 
 test('settings: public read, accounting edits, liaison cannot', async () => {
@@ -84,7 +88,6 @@ test('system settings: only it_admin sets name, color and logo', async () => {
   assert.equal((await acc.post('/api/content/settings/logo').attach('logo', PNG, 'l.png')).status, 403);
   const ok = await admin.post('/api/content/settings/logo').attach('logo', PNG, 'l.png');
   assert.equal(ok.status, 200);
-  fs.rmSync(new URL(ok.body.settings.logo.replace('/uploads/img/', ''), IMG_DIR));
 });
 
 test('news: logged-in read, only it_admin writes', async () => {

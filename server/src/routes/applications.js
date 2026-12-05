@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Application, House, UnitModel, Owner, Otp, User, REQUIREMENTS, STAFF, nextId } from '../models.js';
 import { requireRole, httpError, signToken, verifyToken, ownRows } from '../auth.js';
-import { requirements, verifyMagic, UPLOAD_DIR } from '../upload.js';
+import { requirements, verifyMagic, sendFile } from '../upload.js';
 import { sendMail } from '../mail.js';
 import { buildSchedule } from '../money.js';
 import { createAccount, escapeRegex, pick, dateRange } from './users.js';
@@ -226,7 +226,7 @@ applicationsRouter.get('/files/:file', requireRole(), async (req, res) => {
   const app = await Application.exists({ ...ownRows(req), $or: [{ 'requirements.file': file }, { photo: file }] })
     || await Owner.exists({ ...ownRows(req), $or: [{ photo: file }, { agreement: file }] });
   if (!app) throw httpError(404, 'Not found');
-  res.sendFile(path.join(UPLOAD_DIR, 'req', file));
+  await sendFile('req', file, res);
 });
 
 applicationsRouter.get('/:id', requireRole(), async (req, res) => {

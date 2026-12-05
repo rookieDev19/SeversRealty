@@ -60,7 +60,7 @@ export default function Requests() {
           { value: 'type', label: 'COMPLAINT/REQUEST', kind: 'select', options: types },
           ...(isClient ? [] : [{ value: 'name', label: 'NAME' }]), { value: 'date', label: 'DATE SUBMITTED', kind: 'date' }]} />
         <ErrorText>{err}</ErrorText>
-        <Loading state={state} />
+        <Loading state={state} table />
         <Table rows={state.data?.requests} selected={sel?._id} onRow={canManage ? setSel : undefined} cols={[
           { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' },
           // The deck has no Details column; the text sits under the type so staff can still read it.

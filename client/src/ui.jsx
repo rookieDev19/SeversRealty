@@ -67,7 +67,20 @@ export const Info = ({ label, children }) => (
 export const Field = ({ label, children, className = '' }) => (
   <label className={`flex flex-col gap-1 ${className}`}><span>{label}</span>{children}</label>
 );
-export const Loading = ({ state }) => (state.loading ? <p className="p-4">Loading…</p> : <ErrorText>{state.error}</ErrorText>);
+// Grey placeholder blocks shown while data loads, shaped like what is coming.
+export const Skeleton = ({ className = '' }) => <div aria-hidden="true" className={`animate-pulse motion-reduce:animate-none rounded-sm bg-gray-300 ${className}`} />;
+export const SkeletonLines = ({ lines = 3 }) => (
+  <div role="status" aria-label="Loading" className="grid gap-3 p-4">
+    {Array.from({ length: lines }, (_, i) => <Skeleton key={i} className={`h-4 ${i === lines - 1 ? 'w-2/3' : 'w-full'}`} />)}
+  </div>
+);
+export const SkeletonPage = () => (
+  <div role="status" aria-label="Loading" className="grid gap-4 p-6">
+    <Skeleton className="h-10 w-72 mx-auto" /><Skeleton className="h-9 w-full max-w-xl" /><Skeleton className="h-64 w-full" />
+  </div>
+);
+// table: the Table below draws its own skeleton rows, so only errors show here.
+export const Loading = ({ state, table }) => (state.loading ? !table && <SkeletonLines /> : <ErrorText>{state.error}</ErrorText>);
 
 // Navy panel with a dark title tab, as on the public deck pages.
 export const Panel = ({ title, children }) => (
@@ -101,7 +114,7 @@ export const Icon = ({ name, className = 'size-5' }) => (
 );
 
 // A person's photo, sized as on the decks' forms; a drawn placeholder when none was uploaded.
-export const Photo = ({ file, alt }) => file ? <img src={`/api/applications/files/${file}`} alt={alt} className="w-full max-w-52 aspect-[10/7] object-cover mx-auto" />
+export const Photo = ({ file, alt }) => file ? <img loading="lazy" decoding="async" src={`/api/applications/files/${file}`} alt={alt} className="w-full max-w-52 aspect-[10/7] object-cover mx-auto" />
   : <div role="img" aria-label="No photo" className="w-full max-w-52 aspect-[10/7] mx-auto grid place-items-center bg-sev-field text-gray-600"><Icon name="person" className="size-16" /></div>;
 
 // The decks' "←BACK" button.
@@ -131,7 +144,7 @@ export function Carousel({ photos, alt }) {
           {list.map((src, n) => (
             <button key={src} type="button" aria-label={`Show photo ${n + 1}${roomOf(src) ? `: ${roomOf(src)}` : ''}`} aria-current={n === i}
               onClick={() => setI(n)} className={`shrink-0 w-14 aspect-[4/3] outline-2 -outline-offset-2 ${n === i ? 'outline outline-sev-orange' : 'opacity-70 hover:opacity-100'}`}>
-              <img src={src} alt="" className="size-full object-cover" />
+              <img loading="lazy" decoding="async" src={src} alt="" className="size-full object-cover" />
             </button>))}
         </div>)}
     </div>
@@ -221,7 +234,8 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
               className={`bg-white hover:bg-sev-row ${onRow ? 'cursor-pointer' : ''} ${selected && selected === r._id ? '!bg-sky-200' : ''}`}>
               {cols.map(c => <td key={c.key ?? c.label} data-label={c.label} className={`text-center whitespace-nowrap border border-gray-300 ${hide(c)}`}><span>{c.render ? c.render(r) : r[c.key]}</span></td>)}
             </tr>
-          )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
+          )) : rows ? <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{empty}</td></tr>
+            : Array.from({ length: 5 }, (_, i) => <tr key={i} aria-hidden="true" className="bg-white">{cols.map(c => <td key={c.key ?? c.label} className={`border border-gray-300 ${hide(c)}`}><Skeleton className="h-4 my-1" /></td>)}</tr>)}
         </tbody>
       </table>
     </div>

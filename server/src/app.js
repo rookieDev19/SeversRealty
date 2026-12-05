@@ -1,6 +1,5 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import { fileURLToPath } from 'node:url';
 import { authRouter } from './auth.js';
 import { usersRouter } from './routes/users.js';
 import { unitsRouter } from './routes/units.js';
@@ -9,13 +8,13 @@ import { applicationsRouter } from './routes/applications.js';
 import { ownersRouter } from './routes/owners.js';
 import { paymentsRouter } from './routes/payments.js';
 import { requestsRouter } from './routes/requests.js';
-import { cleanupOnError } from './upload.js';
+import { cleanupOnError, sendFile } from './upload.js';
 
 export const app = express();
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 // Only unit/news images are public; requirement files go through an authorized route.
-app.use('/uploads/img', express.static(fileURLToPath(new URL('../uploads/img', import.meta.url))));
+app.get('/uploads/img/:file', (req, res) => sendFile('img', req.params.file, res));
 
 app.use('/api/auth', authRouter);
 app.use('/api/users', usersRouter);

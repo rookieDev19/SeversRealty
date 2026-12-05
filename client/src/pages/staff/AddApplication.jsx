@@ -116,7 +116,7 @@ export function ChooseHouse({ picked, onPick }) {
         {models.data?.models.map(m => (
           <button type="button" key={m._id} onClick={() => setModelId(m._id)}
             className={`border-2 text-left ${modelId === m._id ? 'border-sev-blue' : 'border-transparent'}`}>
-            <img src={m.photos[0]} alt="" className="h-28 w-full object-cover" />
+            <img loading="lazy" decoding="async" src={m.photos[0]} alt="" className="h-28 w-full object-cover" />
             <div className="bg-gray-300 font-bold px-2">{m.name} – {m.unitType}</div>
             <div className="text-xs px-2">Total Units: {m.total} · Available: {m.available} · Sold: {m.sold}</div>
           </button>

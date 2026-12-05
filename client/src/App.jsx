@@ -1,28 +1,35 @@
+import { lazy, Suspense } from 'react';
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, STAFF } from './auth.jsx';
 import { api, useApi } from './api.js';
 import { MENUS } from './menus.js';
-import { Icon, Btn, useConfirm } from './ui.jsx';
+import { Icon, Btn, SkeletonPage, useConfirm } from './ui.jsx';
 import Units from './pages/public/Units.jsx';
-import UnitDetails from './pages/public/UnitDetails.jsx';
 import Guide from './pages/public/Guide.jsx';
-import { Contact, About } from './pages/public/ContactAbout.jsx';
 import Login from './pages/public/Login.jsx';
-import Welcome from './pages/Welcome.jsx';
-import Account from './pages/Account.jsx';
-import ReceiptPage from './pages/ReceiptPage.jsx';
-import Applications from './pages/staff/Applications.jsx';
-import AddApplication from './pages/staff/AddApplication.jsx';
-import Assume from './pages/staff/Assume.jsx';
-import Owners from './pages/staff/Owners.jsx';
-import { Dues, Records } from './pages/staff/Payments.jsx';
-import LandTitle from './pages/staff/LandTitle.jsx';
-import UnitsAdmin from './pages/staff/UnitsAdmin.jsx';
-import News from './pages/staff/News.jsx';
-import Requests from './pages/staff/Requests.jsx';
-import { SystemSettings, Users } from './pages/staff/Settings.jsx';
-import MyApplications from './pages/client/MyApplications.jsx';
-import MyHome from './pages/client/MyHome.jsx';
+
+// The landing page loads with the app; every other page downloads the first time it is opened.
+const page = (load, name = 'default') => lazy(() => load().then(m => ({ default: m[name] })));
+const UnitDetails = page(() => import('./pages/public/UnitDetails.jsx'));
+const Contact = page(() => import('./pages/public/ContactAbout.jsx'), 'Contact');
+const About = page(() => import('./pages/public/ContactAbout.jsx'), 'About');
+const Welcome = page(() => import('./pages/Welcome.jsx'));
+const Account = page(() => import('./pages/Account.jsx'));
+const ReceiptPage = page(() => import('./pages/ReceiptPage.jsx'));
+const Applications = page(() => import('./pages/staff/Applications.jsx'));
+const AddApplication = page(() => import('./pages/staff/AddApplication.jsx'));
+const Assume = page(() => import('./pages/staff/Assume.jsx'));
+const Owners = page(() => import('./pages/staff/Owners.jsx'));
+const Dues = page(() => import('./pages/staff/Payments.jsx'), 'Dues');
+const Records = page(() => import('./pages/staff/Payments.jsx'), 'Records');
+const LandTitle = page(() => import('./pages/staff/LandTitle.jsx'));
+const UnitsAdmin = page(() => import('./pages/staff/UnitsAdmin.jsx'));
+const News = page(() => import('./pages/staff/News.jsx'));
+const Requests = page(() => import('./pages/staff/Requests.jsx'));
+const SystemSettings = page(() => import('./pages/staff/Settings.jsx'), 'SystemSettings');
+const Users = page(() => import('./pages/staff/Settings.jsx'), 'Users');
+const MyApplications = page(() => import('./pages/client/MyApplications.jsx'));
+const MyHome = page(() => import('./pages/client/MyHome.jsx'));
 
 function Header({ system }) {
   const s = useApi('/content/settings').data?.settings ?? {};
@@ -55,7 +62,7 @@ function PublicChrome() {
         <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 rounded shadow hover:brightness-110">Login</span></Link>
       </div>
       <div className="page-scroll sev-scroll flex-1 min-h-0 overflow-y-auto print:overflow-visible">
-        <main className="box-content mx-auto max-w-[90rem] px-[2.5%] pb-12"><Outlet /></main>
+        <main className="box-content mx-auto max-w-[90rem] px-[2.5%] pb-12"><Suspense fallback={<SkeletonPage />}><Outlet /></Suspense></main>
       </div>
     </div>
   );
@@ -95,7 +102,7 @@ function AppChrome({ user }) {
         {user.mustChangePassword && (
           <p className="no-print bg-yellow-100 border border-yellow-500 p-2 my-2">You are using a temporary password. <Link className="underline font-bold" to="/account?change=1">Change it now</Link>.</p>
         )}
-        <Outlet />
+        <Suspense fallback={<SkeletonPage />}><Outlet /></Suspense>
       </main>
       </div>
       {confirmEl}
@@ -105,7 +112,7 @@ function AppChrome({ user }) {
 
 function Shell() {
   const { user } = useAuth();
-  if (user === undefined) return <p className="p-6">Loading…</p>;
+  if (user === undefined) return <SkeletonPage />;
   return user ? <AppChrome user={user} /> : <PublicChrome />;
 }
 

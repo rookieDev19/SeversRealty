@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi, toQuery } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { Btn, ListTitle, Loading, Panel, peso, useFitScreen } from '../../ui.jsx';
+import { Btn, ListTitle, Loading, Panel, peso, Skeleton, useFitScreen } from '../../ui.jsx';
 
 export const UNIT_TYPES = ['Single-Detached', 'Rowhouse', 'Duplex', 'Triplex'];
 
@@ -52,13 +52,14 @@ export default function Units({ title = 'List of Home Units', action, onOpen }) 
 
   const body = <>
     <UnitFilters phases={phases.data?.phases ?? []} onSearch={setQuery}>{action}</UnitFilters>
-    <Loading state={models} />
+    {!models.loading && <Loading state={models} />}
     {models.data && !models.data.models.length && <p className="text-center font-bold text-red-300 py-8">NO RESULTS FOUND!</p>}
     <div ref={grid} className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 sev-scroll overflow-y-auto pr-2 print:overflow-visible`}>
+      {models.loading && !models.data && Array.from({ length: 6 }, (_, i) => <div key={i} role="status" aria-label="Loading"><Skeleton className="h-48 !rounded-none" /><Skeleton className="h-9 mt-1 !rounded-none" /><Skeleton className="h-8 mt-1 !rounded-none" /></div>)}
       {models.data?.models.map(m => { const Card = onOpen ? 'button' : Link; return (
         <Card key={m._id} {...(onOpen ? { type: 'button', onClick: () => onOpen(m._id) } : { to: `${base}/${m._id}` })} className="group block w-full text-left text-black">
           <div className="relative">
-            <img src={m.photos[0] || '/img/logo.png'} alt={`${m.name} house`} className="w-full h-48 object-cover" />
+            <img loading="lazy" decoding="async" src={m.photos[0] || '/img/logo.png'} alt={`${m.name} house`} className="w-full h-48 object-cover" />
             <span className="absolute inset-0 hidden group-hover:flex group-focus:flex items-center justify-center bg-black/40 text-white text-2xl font-bold">VIEW</span>
           </div>
           <div className="bg-gray-300 text-center font-bold py-1.5 border border-black">{m.name} - {m.unitType}</div>

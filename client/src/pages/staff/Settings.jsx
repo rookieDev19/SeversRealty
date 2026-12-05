@@ -88,7 +88,7 @@ export function Users() {
         { value: 'role', label: 'USER TYPE', kind: 'select', options: Object.values(ROLE_NAMES) },
         { value: 'date', label: 'DATE CREATED', kind: 'date' }, { value: 'status', label: 'STATUS', kind: 'select', options: ['Active', 'Inactive'] }]} />
       <ErrorText>{err}</ErrorText>
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={state.data?.users} selected={sel?._id} onRow={setSel} cols={[
         { key: 'userId', label: 'User ID' }, { key: 'n', label: 'Full Name', render: u => fullName(u) },
         { key: 't', label: 'User Type', render: u => ROLE_NAMES[u.role] }, { key: 'c', label: 'Date Created', render: u => date(u.createdAt) },

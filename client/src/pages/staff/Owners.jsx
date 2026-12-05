@@ -22,7 +22,7 @@ export default function Owners() {
         { value: 'ownershipType', label: 'TYPE OF OWNERSHIP', kind: 'select', options: ['Original', 'Assumed'] },
         { value: 'accountState', label: 'HOUSE AVAILED', kind: 'select', options: ['Active', 'Inactive'] },
       ]} />
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={latestPerClient(state.data?.owners)} onRow={o => setOpen(o._id)} cols={[
         { key: 'ownerId', label: "Owner's ID" }, { key: 'n', label: "Owner's Name", render: o => fullName(o.client) },
         { key: 'u', label: 'Unit Name', render: o => `${o.house.model.name} ${o.house.code}` }, { key: 't', label: 'Unit Type', render: o => o.house.model.unitType },

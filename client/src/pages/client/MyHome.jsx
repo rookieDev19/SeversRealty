@@ -9,7 +9,7 @@ export default function MyHome() {
   return (
     <div>
       <ListTitle>List of My Home</ListTitle>
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table rows={state.data?.owners} onRow={o => setOpen(o._id)} empty="You have no home yet." cols={[
         { key: 'u', label: 'Unit', render: o => unitLabel(o.house) },
         { key: 'p', label: 'Unit Price', render: o => peso(o.price) },

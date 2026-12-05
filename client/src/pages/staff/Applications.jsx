@@ -70,7 +70,7 @@ export default function Applications() {
         { value: 'unitType', label: 'UNIT TYPE', kind: 'select', options: UNIT_TYPES },
         { value: 'status', label: 'STATUS', kind: 'select', options: STATUSES }, { value: 'paymentDate', label: 'DATE OF PAYMENT', kind: 'date' },
       ]} />
-      <Loading state={state} />
+      <Loading state={state} table />
       <Table cols={appCols} rows={state.data?.applications} selected={sel?._id} onRow={a => { setSel(a); setOpen(a._id); }} />
       <PreparedBy />
       <Actions>
