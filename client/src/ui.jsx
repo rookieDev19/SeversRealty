@@ -180,11 +180,18 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
     const fit = () => {
       t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1);
       el.style.setProperty('--head', `${t.tHead.offsetHeight}px`); // the scrollbar starts under the header row
+      // On a page the list takes only the room the rest of the page leaves on screen, so the list scrolls and the page does not.
+      // In a pop-up it keeps its 70vh cap.
+      if (el.closest('dialog')) return;
+      el.style.maxHeight = '';
+      const rest = document.documentElement.scrollHeight - el.offsetHeight;
+      el.style.maxHeight = `${Math.max(240, window.innerHeight - rest)}px`;
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
   }, [rows]);
   return (
     // Long lists scroll inside their own box with the column names held at the top.

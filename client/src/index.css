@@ -79,6 +79,7 @@ td { font-variant-numeric: tabular-nums; }
 @page list { size: A4 landscape; margin: 12mm 10mm; }
 @media print {
   .no-print { display: none !important; }
+  .sev-scroll { max-height: none !important; }
   .print-only { display: block !important; }
   body { font-size: 10pt; }
   main { max-width: none; padding: 0; }
