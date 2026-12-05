@@ -61,7 +61,7 @@ export function UnitView({ m, house, onBack, action, children }) {
       </div>
       <div className="grid lg:grid-cols-2 gap-6 items-start">
         <Carousel photos={m.photos} alt={m.name} />
-        <div className="border border-gray-500 p-4 lg:max-h-[25rem] lg:overflow-y-auto [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white">
+        <div className="sev-scroll border border-gray-500 p-4 lg:max-h-[25rem] lg:overflow-y-auto [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white">
           <UnitFacts m={m} house={house} />
           {children}
           {m.mapImage && <div className="mt-5"><h4 className="font-bold text-center mb-2">UNIT MAP:</h4><img src={m.mapImage} alt={`${m.name} unit map`} className="w-full bg-white" /></div>}

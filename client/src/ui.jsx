@@ -177,7 +177,10 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
   // A list too wide for its space (one line per cell) turns into cards; it turns back once there is room.
   useLayoutEffect(() => {
     const el = box.current, t = el.firstChild;
-    const fit = () => { t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1); };
+    const fit = () => {
+      t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1);
+      el.style.setProperty('--head', `${t.tHead.offsetHeight}px`); // the scrollbar starts under the header row
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -185,7 +188,7 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
   }, [rows]);
   return (
     // Long lists scroll inside their own box with the column names held at the top.
-    <div ref={box} className="overflow-auto max-h-[70vh] print:max-h-none print:overflow-visible">
+    <div ref={box} className="sev-scroll overflow-auto max-h-[70vh] print:max-h-none print:overflow-visible">
       <table className="sev-table w-full border-collapse">
         <thead>
           <tr>{cols.map(c => <th key={c.key ?? c.label} className={`sticky top-0 z-[1] bg-sev-table text-white uppercase font-bold whitespace-nowrap border border-white ${hide(c)}`}>{c.label}</th>)}</tr>
@@ -219,13 +222,14 @@ export function Modal({ open, onClose, title, children, wide, narrow, dark }) {
   }, [open]);
   return (
     // React passes a nested dialog's close up to this one; only react to our own.
-    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92vh] ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+    // Only the body scrolls, so the title bar and its scrollbar never overlap.
+    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92vh] open:flex open:flex-col overflow-hidden print:max-h-none print:overflow-visible ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
       {open && <>
-        <div className="sticky top-0 z-10 flex items-center bg-sev-table text-white">
+        <div className="shrink-0 flex items-center bg-sev-table text-white">
           <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>
           <button type="button" aria-label="Close" onClick={onClose} className="no-print px-3 py-2 hover:bg-white/15"><Icon name="close" /></button>
         </div>
-        <div className={`p-5 ${dark ? 'bg-sev-navy text-white' : 'bg-gray-200'}`}>{children}</div>
+        <div className={`sev-scroll min-h-0 overflow-y-auto print:overflow-visible p-5 ${dark ? 'bg-sev-navy text-white' : 'bg-gray-200'}`}>{children}</div>
       </>}
     </dialog>
   );

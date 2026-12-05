@@ -30,6 +30,13 @@
   body { @apply bg-white text-black antialiased; }
   input, select, textarea { @apply border border-gray-400 rounded px-2 py-1 bg-white text-black; }
   dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  /* Scrollbars inside lists and forms; a list's track starts below its header row (--head, set by Table). */
+  .sev-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+  .sev-scroll::-webkit-scrollbar-track { background: #e5e7eb; }
+  .sev-scroll::-webkit-scrollbar-track:vertical { margin-top: var(--head, 0px); }
+  .sev-scroll::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 5px; }
+  .sev-scroll::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+  .sev-scroll::-webkit-scrollbar-button { display: none; }
   label { @apply text-sm font-semibold; }
   /* The decks' drop-down: a solid black triangle on the right. */
   select { appearance: none; padding-right: 1.75rem; background-repeat: no-repeat; background-position: right 0.5rem center; background-size: 0.7rem;
