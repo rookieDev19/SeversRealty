@@ -5,3 +5,5 @@ server/uploads/*
 client/dist/
 .superpowers/
 .vercel/
+.env.*
+!.env.example

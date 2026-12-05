@@ -19,7 +19,8 @@ const PASSWORD = 'Passw0rd!';
 const peso = n => Math.round(n * 100);
 
 await mongoose.connect(process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/severs');
-await mongoose.connection.dropDatabase();
+// Drop each collection, not the database: an Atlas user with only read and write access may not drop a database.
+for (const c of await mongoose.connection.db.collections()) await c.drop();
 await mongoose.connection.syncIndexes();
 await saveFile('req', DEMO_PHOTO, readFileSync(new URL('../../client/public/img/applicant.jpg', import.meta.url)));
 await saveFile('req', DEMO_AGREEMENT, readFileSync(new URL('../seed-files/assumption-agreement.png', import.meta.url)));
