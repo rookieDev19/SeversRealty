@@ -105,9 +105,9 @@ export default function Account() {
       {msg && <p className="text-green-700 font-semibold text-center mt-2">{msg}</p>}
       <Actions>
         {edit ? <>
-          <Btn type="submit" form="account-form">Save</Btn>
+          <Btn key="save" type="submit" form="account-form">Save</Btn>
           <Btn color="grey" onClick={() => { setEdit(false); setV(user); setErr(''); }}>Cancel</Btn>
-        </> : <Btn onClick={() => { setEdit(true); setMsg(''); }}>Edit</Btn>}
+        </> : <Btn key="edit" onClick={() => { setEdit(true); setMsg(''); }}>Edit</Btn>}
       </Actions>
       {pw && <ChangePassword onClose={m => { setPw(false); if (m) setMsg(m); }} />}
       {confirmEl}
