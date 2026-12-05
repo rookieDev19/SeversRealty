@@ -85,8 +85,8 @@ export const Loading = ({ state, table }) => (state.loading ? !table && <Skeleto
 // Navy panel with a dark title tab, as on the public deck pages.
 export const Panel = ({ title, children }) => (
   <section className="w-full bg-sev-navy text-white border border-black pb-6">
-    <h2 className="mx-auto w-fit min-w-96 text-center bg-sev-navy-dark text-2xl font-bold uppercase px-8 py-3">{title}</h2>
-    <div className="px-6">{children}</div>
+    <h2 className="mx-auto w-fit max-w-full sm:min-w-96 text-center bg-sev-navy-dark text-xl sm:text-2xl font-bold uppercase px-4 sm:px-8 py-3">{title}</h2>
+    <div className="px-3 sm:px-6">{children}</div>
   </section>
 );
 
@@ -102,7 +102,7 @@ export const Actions = ({ children }) => <div className="no-print flex flex-wrap
 
 // Drawn icons, one 2px stroke family (24px grid).
 const PATHS = {
-  left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', close: 'M6 6l12 12M18 6L6 18',
+  left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6', menu: 'M4 6h16M4 12h16M4 18h16', close: 'M6 6l12 12M18 6L6 18',
   person: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8c0-3.5 3-6 7-6s7 2.5 7 6', arrowLeft: 'M19 12H5m6-6l-6 6 6 6', arrowRight: 'M5 12h14m-6-6l6 6-6 6',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 100-6 3 3 0 000 6z',
   eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0112 5c6.5 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6A17 17 0 002 12s3.5 7 10 7a9.7 9.7 0 005.4-1.6M9.9 9.9a3 3 0 004.2 4.2',

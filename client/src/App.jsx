@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, STAFF } from './auth.jsx';
 import { api, useApi } from './api.js';
@@ -54,8 +54,8 @@ function PublicChrome() {
   return (
     <div className="h-dvh flex flex-col print:block print:h-auto">
       <Header />
-      <div className="no-print flex flex-col items-end gap-2 px-6 py-3 font-bold">
-        <div className="flex gap-10 text-xl">
+      <div className="no-print flex max-sm:flex-row max-sm:items-center max-sm:justify-end flex-col items-end gap-x-4 gap-y-2 px-3 sm:px-6 py-2 sm:py-3 font-bold">
+        <div className="flex gap-4 sm:gap-10 text-sm sm:text-xl">
           <NavLink to="/contact" className="hover:underline underline-offset-4">CONTACT US</NavLink>
           <NavLink to="/about" className="hover:underline underline-offset-4">ABOUT US</NavLink>
         </div>
@@ -73,6 +73,9 @@ function AppChrome({ user }) {
   const navigate = useNavigate();
   const [confirmEl, ask] = useConfirm();
   const { pathname } = useLocation();
+  // Phones: the menu folds behind a Menu button and closes after each page change.
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
   const item = ({ isActive }) => `block px-3 py-1.5 rounded-sm text-left whitespace-nowrap ${isActive ? 'bg-[#595959] text-white' : 'hover:bg-black/10'}`;
   const logout = async () => {
     if (!await ask('Are you sure you want to logout?')) return;
@@ -83,17 +86,24 @@ function AppChrome({ user }) {
   return (
     <div className="h-dvh flex flex-col print:block print:h-auto">
       <div className="no-print"><Header system /></div>
-      <nav className="no-print bg-sev-menu flex flex-wrap gap-x-2 px-3 text-[clamp(0.8rem,1.35vw,1.1rem)]" aria-label="Main menu">
+      <div className="no-print md:hidden flex items-center gap-3 bg-sev-menu px-3 py-1.5">
+        <button type="button" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm font-bold hover:bg-black/10">
+          <Icon name={open ? 'close' : 'menu'} />Menu
+        </button>
+        <span className="ml-auto font-bold truncate">Welcome, {user.firstName}!</span>
+        <Btn color="red" className="shrink-0" onClick={logout}>Logout</Btn>
+      </div>
+      <nav id="main-menu" className={`no-print bg-sev-menu px-3 text-[clamp(0.8rem,1.35vw,1.1rem)] md:flex md:flex-wrap md:gap-x-2 ${open ? 'max-md:grid max-md:pb-2 max-md:text-base max-md:max-h-[60dvh] max-md:overflow-y-auto' : 'max-md:hidden'}`} aria-label="Main menu">
         {MENUS[user.role].map(([label, to]) => (typeof to === 'string'
           ? <NavLink key={to} to={to} className={item}>{label}</NavLink>
           : <div key={label} className="relative group">
             <button type="button" aria-haspopup="true" className={item({ isActive: to.some(([, p]) => pathname.startsWith(p)) })}><span className="inline-flex items-center gap-1">{label}<Icon name="down" className="size-4" /></span></button>
-            <div className="hidden group-hover:flex group-focus-within:flex flex-col absolute z-30 bg-sev-menu shadow min-w-44">
+            <div className="max-md:flex max-md:pl-4 hidden md:group-hover:flex md:group-focus-within:flex flex-col md:absolute z-30 bg-sev-menu md:shadow min-w-44">
               {to.map(([l, p]) => <NavLink key={p} to={p} className={item}>{l.toUpperCase()}</NavLink>)}
             </div>
           </div>))}
       </nav>
-      <div className="no-print flex flex-col items-end gap-1.5 px-6 pt-2">
+      <div className="no-print max-md:hidden flex flex-col items-end gap-1.5 px-6 pt-2">
         <span className="font-bold text-lg">Welcome, {user.firstName}!</span>
         <Btn color="red" className="min-w-28" onClick={logout}>Logout</Btn>
       </div>
