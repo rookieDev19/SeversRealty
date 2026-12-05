@@ -48,6 +48,29 @@ export function UnitFacts({ m, house }) {
   );
 }
 
+// The deck's unit page: BACK and the unit's name, photos on the left, and beside them a box that scrolls
+// on its own: facts, then the page's extras (houses), then the unit map.
+export function UnitView({ m, house, onBack, action, children }) {
+  return (
+    <section className="w-full bg-sev-navy text-white p-4">
+      {/* On phones the name takes its own row above BACK and the action. */}
+      <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-center gap-2 mb-3">
+        <h2 className="col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-1 text-center text-2xl font-bold">{m.name} {m.unitType}</h2>
+        <div className="sm:col-start-1 sm:row-start-1"><BackBtn onClick={onBack} /></div>
+        <div className="justify-self-end sm:col-start-3 sm:row-start-1">{action}</div>
+      </div>
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <Carousel photos={m.photos} alt={m.name} />
+        <div className="border border-gray-500 p-4 lg:max-h-[25rem] lg:overflow-y-auto [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white">
+          <UnitFacts m={m} house={house} />
+          {children}
+          {m.mapImage && <div className="mt-5"><h4 className="font-bold text-center mb-2">UNIT MAP:</h4><img src={m.mapImage} alt={`${m.name} unit map`} className="w-full bg-white" /></div>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // Client's AVAIL NOW!: the application form pre-filled from their account.
 function AvailForm({ m, house, onClose }) {
   const { user } = useAuth();
@@ -90,27 +113,14 @@ export default function UnitDetails() {
   const isClient = user?.role === 'client';
 
   return (
-    <section className="w-full bg-sev-navy text-white p-4">
-      <div className="grid grid-cols-[auto_1fr_auto] items-center mb-3">
-        <BackBtn onClick={() => navigate(-1)} />
-        <h2 className="text-center text-2xl font-bold">{m.name} {m.unitType}</h2><span />
-      </div>
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div>
-          <Carousel photos={m.photos} alt={m.name} />
-          {m.mapImage && <div className="mt-4"><h4 className="font-bold text-center">UNIT MAP:</h4><img src={m.mapImage} alt={`${m.name} unit map`} className="w-full bg-white" /></div>}
-        </div>
-        <div className="border border-gray-500 p-4 [&_.fact-v]:bg-[#3a3a3a] [&_.fact-v]:text-white">
-          <UnitFacts m={m} house={house} />
-          {!user && <Link to="/contact" className="block w-fit mx-auto mt-4"><Btn>Contact Now!</Btn></Link>}
-          {user && <>
-            <h4 className="font-bold mt-4">HOME UNITS {isClient && '(pick an available unit)'}</h4>
-            <HouseGrid houses={m.houses} picked={house?._id} onPick={isClient ? setHouse : undefined} />
-            {isClient && <div className="text-center"><Btn disabled={!house} onClick={() => setForm(true)}>Avail Now!</Btn></div>}
-          </>}
-        </div>
-      </div>
+    <UnitView m={m} house={house} onBack={() => navigate(-1)}>
+      {!user && <Link to="/contact" className="block w-fit mx-auto mt-4"><Btn>Contact Now!</Btn></Link>}
+      {user && <>
+        <h4 className="font-bold mt-4">HOME UNITS {isClient && '(pick an available unit)'}</h4>
+        <HouseGrid houses={m.houses} picked={house?._id} onPick={isClient ? setHouse : undefined} />
+        {isClient && <div className="text-center"><Btn disabled={!house} onClick={() => setForm(true)}>Avail Now!</Btn></div>}
+      </>}
       {form && <AvailForm m={m} house={house} onClose={() => setForm(false)} />}
-    </section>
+    </UnitView>
   );
 }

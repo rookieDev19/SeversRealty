@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import Units, { UNIT_TYPES } from '../public/Units.jsx';
-import { HouseGrid, UnitFacts } from '../public/UnitDetails.jsx';
-import { Btn, ErrorText, Field, ListTitle, Loading, Modal, toCentavos, useConfirm } from '../../ui.jsx';
+import { HouseGrid, UnitView } from '../public/UnitDetails.jsx';
+import { Btn, ErrorText, Field, Loading, Modal, toCentavos, useConfirm } from '../../ui.jsx';
 
 const FIELDS = [['name', 'HOME MODEL:'], ['unitType', 'UNIT TYPE:', UNIT_TYPES], ['location', 'UNIT LOCATION:'],
   ['lotArea', 'LOT AREA (sqm):', 'number'], ['floorArea', 'FLOOR AREA (sqm):', 'number'], ['bedrooms', 'BEDROOMS:', 'number'],
@@ -61,21 +61,16 @@ function ModelDetail({ id, canManage, phases, onBack }) {
     try { await api(`/units/models/${id}/houses`, { method: 'POST', body: { code } }); setCode(''); setErr(''); state.reload(); } catch (x) { setErr(x.message); }
   };
   return (
-    <div>
-      <div className="flex gap-2 my-2"><Btn color="grey" onClick={onBack}>&lt;- Back</Btn>{canManage && <Btn onClick={() => setEditing(true)}>Edit Unit</Btn>}</div>
-      <h3 className="text-xl font-bold">{m.name} – {m.phase.name} <span className="text-sm font-normal">Total Units: {m.total} · Available: {m.available} · Reserved: {m.reserved} · Sold: {m.sold}</span></h3>
-      <div className="grid lg:grid-cols-[320px_1fr] gap-6 mt-3">
-        <img src={m.photos[0] || '/img/logo.png'} alt={m.name} className="w-full h-56 object-cover" />
-        <UnitFacts m={m} />
-      </div>
+    <UnitView m={m} onBack={onBack} action={canManage && <Btn onClick={() => setEditing(true)}>Edit Unit</Btn>}>
+      <h4 className="font-bold mt-4">HOME UNITS <span className="text-sm font-normal">Total: {m.total} · Available: {m.available} · Reserved: {m.reserved} · Sold: {m.sold}</span></h4>
       <HouseGrid houses={m.houses} />
-      {canManage && <form onSubmit={addHouse} className="flex gap-2 items-end">
+      {canManage && <form onSubmit={addHouse} className="flex flex-wrap gap-2 items-end">
         <Field label="New house code:"><input required value={code} onChange={e => setCode(e.target.value)} placeholder={`${m.name[0]}-${String(m.total + 1).padStart(2, '0')}`} /></Field>
         <Btn type="submit">Add House</Btn>
       </form>}
       <ErrorText>{err}</ErrorText>
       {editing && <ModelForm model={m} phases={phases} onClose={saved => { setEditing(false); if (saved) state.reload(); }} />}
-    </div>
+    </UnitView>
   );
 }
 
@@ -89,12 +84,7 @@ export default function UnitsAdmin() {
   // Remounting the list after a save reloads it.
   const [version, setVersion] = useState(0);
 
-  if (open) return (
-    <div>
-      <ListTitle>Housing Units Management</ListTitle>
-      <ModelDetail id={open} canManage={canManage} phases={list} onBack={() => setOpen(null)} />
-    </div>
-  );
+  if (open) return <ModelDetail id={open} canManage={canManage} phases={list} onBack={() => setOpen(null)} />;
   return <>
     <Units key={version} title="Housing Units Management" onOpen={setOpen}
       action={canManage && <Btn onClick={() => setAdding(true)}>Add Unit</Btn>} />

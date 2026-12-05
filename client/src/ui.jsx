@@ -184,10 +184,11 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
     return () => ro.disconnect();
   }, [rows]);
   return (
-    <div ref={box} className="overflow-x-auto">
+    // Long lists scroll inside their own box with the column names held at the top.
+    <div ref={box} className="overflow-auto max-h-[70vh] print:max-h-none print:overflow-visible">
       <table className="sev-table w-full border-collapse">
         <thead>
-          <tr>{cols.map(c => <th key={c.key ?? c.label} className={`bg-sev-table text-white uppercase font-bold whitespace-nowrap border border-white ${hide(c)}`}>{c.label}</th>)}</tr>
+          <tr>{cols.map(c => <th key={c.key ?? c.label} className={`sticky top-0 z-[1] bg-sev-table text-white uppercase font-bold whitespace-nowrap border border-white ${hide(c)}`}>{c.label}</th>)}</tr>
         </thead>
         <tbody>
           {rows?.length ? rows.map((r, i) => (
