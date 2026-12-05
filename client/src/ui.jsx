@@ -171,31 +171,39 @@ export function SearchBar({ fields, onSearch }) {
 
 // ---------- table ----------
 // cols: [{ key, label, render?(row), noPrint? }]. Phones get one card per row (sev-table in index.css).
-export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!' }) {
-  const hide = c => (c.noPrint ? 'no-print' : '');
-  const box = useRef(null);
-  // A list too wide for its space (one line per cell) turns into cards; it turns back once there is room.
+// Caps a scrolling box so its page, or its pop-up, fits the screen: the box scrolls instead (never below 240px).
+export function useFitScreen(ref, active = true, before) {
   useLayoutEffect(() => {
-    const el = box.current, t = el.firstChild;
+    const el = ref.current;
+    if (!active || !el) return;
     const fit = () => {
-      t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1);
-      el.style.setProperty('--head', `${t.tHead.offsetHeight}px`); // the scrollbar starts under the header row
-      // On a page the list takes only the room the rest of the page leaves on screen, so the list scrolls and the page does not.
-      // In a pop-up it keeps its 70vh cap.
-      if (el.closest('dialog')) return;
+      before?.(el);
+      const dlg = el.closest('dialog');
       el.style.maxHeight = '';
-      const rest = document.documentElement.scrollHeight - el.offsetHeight;
-      el.style.maxHeight = `${Math.max(240, window.innerHeight - rest)}px`;
+      const used = dlg ? dlg.firstChild.offsetHeight + (el.parentElement.closest('.sev-scroll')?.scrollHeight ?? 0) : document.documentElement.scrollHeight;
+      const room = dlg ? Math.floor(window.innerHeight * 0.92) - 1 : window.innerHeight;
+      el.style.maxHeight = `${Math.max(240, room - (used - el.offsetHeight))}px`;
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     window.addEventListener('resize', fit);
     return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
-  }, [rows]);
+  });
+}
+
+export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!' }) {
+  const hide = c => (c.noPrint ? 'no-print' : '');
+  const box = useRef(null);
+  // A list too wide for its space (one line per cell) turns into cards; it turns back once there is room.
+  useFitScreen(box, true, el => {
+    const t = el.firstChild;
+    t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1);
+    el.style.setProperty('--head', `${t.tHead.offsetHeight}px`); // the scrollbar starts under the header row
+  });
   return (
     // Long lists scroll inside their own box with the column names held at the top.
-    <div ref={box} className="sev-scroll overflow-auto max-h-[70vh] print:max-h-none print:overflow-visible">
+    <div ref={box} className="sev-scroll overflow-auto print:overflow-visible">
       <table className="sev-table w-full border-collapse">
         <thead>
           <tr>{cols.map(c => <th key={c.key ?? c.label} className={`sticky top-0 z-[1] bg-sev-table text-white uppercase font-bold whitespace-nowrap border border-white ${hide(c)}`}>{c.label}</th>)}</tr>
