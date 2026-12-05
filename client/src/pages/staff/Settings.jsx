@@ -7,7 +7,7 @@ import { Actions, Btn, DemoBox, ErrorText, Field, ListTitle, Loading, Modal, Sta
 const EMPLOYEE_ROLES = ['admin_manager', 'liaison', 'accounting', 'it_admin'];
 
 function UserForm({ user, onClose }) {
-  const [v, setV] = useState(user ? { ...user, birthdate: user.birthdate?.slice(0, 10) } : { role: 'liaison', citizenship: 'Filipino' });
+  const [v, setV] = useState(user ? { ...user, birthdate: user.birthdate?.slice(0, 10), password: '' } : { role: 'liaison', citizenship: 'Filipino' });
   const [demo, setDemo] = useState(null);
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
@@ -24,10 +24,18 @@ function UserForm({ user, onClose }) {
       {demo ? <><p>The employee account was created. Their temporary password was sent by email.</p><DemoBox text={demo} /><Btn onClick={() => onClose(true)}>OK</Btn></> : (
         <form onSubmit={save} className="grid gap-3">
           <PersonInputs v={v} set={setV} />
-          {user?.role !== 'client' && (
-            <Field label="User Type:" className="max-w-xs">
-              <select value={v.role} onChange={e => setV({ ...v, role: e.target.value })}>{EMPLOYEE_ROLES.map(r => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
-            </Field>)}
+          <div className="flex flex-wrap gap-6">
+            {user?.role !== 'client' && (
+              <Field label="User Type:" className="w-xs max-w-full">
+                <select value={v.role} onChange={e => setV({ ...v, role: e.target.value })}>{EMPLOYEE_ROLES.map(r => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
+              </Field>)}
+            {/* A new employee gets an emailed temporary password; an existing user's can be replaced here. */}
+            {user && <Field label="Password:" className="w-xs max-w-full">
+              <input type="password" autoComplete="new-password" minLength={8} value={v.password} placeholder="•••••••• (unchanged)"
+                onChange={e => setV({ ...v, password: e.target.value })} />
+            </Field>}
+          </div>
+          {v.password && <p className="text-sm">The user will be asked to change this password at their next login.</p>}
           <ErrorText>{err}</ErrorText>
           <div className="flex gap-2"><Btn type="submit">{user ? 'Save' : 'Add Employee'}</Btn><Btn color="grey" onClick={() => onClose(false)}>Cancel</Btn></div>
         </form>)}

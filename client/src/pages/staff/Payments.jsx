@@ -53,10 +53,11 @@ function PayMonthly({ ownerId, onClose }) {
 export function Dues() {
   const { user } = useAuth();
   const now = new Date();
-  const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
-  const state = useApi(`/payments/dues?month=${month}`);
   const [paying, setPaying] = useState(null);
   const [find, setFind] = useState({});
+  // Dues up to this month; a DUE DATE search reaching later loads up to its "To" month.
+  const month = find.field === 'dueDate' && find.to ? find.to.slice(0, 7) : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const state = useApi(`/payments/dues?month=${month}`);
   // The dues list is small (one row per unpaid installment up to the month), so Search By filters it here.
   // Text: every word typed must appear ("Juan Cruz" finds Juan Orn Dela Cruz). Dates compare as local days.
   const words = String(find.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -69,12 +70,8 @@ export function Dues() {
     <div>
       <ListTitle>List of Payment Due’s</ListTitle>
       <PrintHead title="List of Payment Due’s" note={`Due up to ${month}`} />
-      <div className="flex flex-wrap items-center justify-between gap-x-6">
-        <SearchBar onSearch={setFind} fields={[{ value: 'ownerId', label: 'OWNER ID' }, { value: 'name', label: 'OWNER NAME' },
-          { value: 'unit', label: 'UNIT NAME' }, { value: 'dueDate', label: 'DUE DATE', kind: 'date' }]} />
-        <label className="no-print flex items-center gap-2 text-base font-bold pr-[4%]">Due up to:
-          <input type="month" value={month} onChange={e => setMonth(e.target.value)} className="bg-sev-field border-0 rounded-md py-1.5" /></label>
-      </div>
+      <SearchBar onSearch={setFind} fields={[{ value: 'ownerId', label: 'OWNER ID' }, { value: 'name', label: 'OWNER NAME' },
+        { value: 'unit', label: 'UNIT NAME' }, { value: 'dueDate', label: 'DUE DATE', kind: 'date' }]} />
       <Loading state={state} />
       <Table rows={rows?.map(d => ({ ...d, _id: `${d.owner}-${d.no}` }))} cols={[
         { key: 'ownerId', label: 'Owner ID' }, { key: 'name', label: 'Owner Name' }, { key: 'unit', label: 'Unit Name' },

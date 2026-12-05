@@ -98,3 +98,16 @@ test('admin adds employee: temp password returned in demo mode, role validated, 
   assert.equal(upd.body.user.role, 'client');
   assert.equal(upd.body.user.phone1, '0917');
 });
+
+test('IT admin sets a user password: too short refused; the new one works and must be changed; blank keeps it', async () => {
+  const admin = await agentFor(await makeUser('it_admin'));
+  const user = await makeUser('liaison');
+  assert.equal((await admin.put(`/api/users/${user._id}`).send({ password: 'short' })).status, 400);
+  assert.equal((await admin.put(`/api/users/${user._id}`).send({ firstName: 'Kept', password: '' })).status, 200);
+  assert.equal((await api().post('/api/auth/login').send({ email: user.email, password: PASSWORD })).status, 200);
+  assert.equal((await admin.put(`/api/users/${user._id}`).send({ password: 'NewPassw0rd!' })).status, 200);
+  assert.equal((await api().post('/api/auth/login').send({ email: user.email, password: PASSWORD })).status, 401);
+  const login = await api().post('/api/auth/login').send({ email: user.email, password: 'NewPassw0rd!' });
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.mustChangePassword, true);
+});

@@ -76,6 +76,12 @@ usersRouter.put('/:id', admin, async (req, res) => {
     if (!STAFF.includes(req.body.role)) throw httpError(400, 'Choose an employee user type.');
     user.role = req.body.role;
   }
+  // The IT admin may set a new password; the user must change it at their next login, as with a temporary one.
+  if (req.body.password) {
+    checkPassword(req.body.password);
+    user.passwordHash = await hashPassword(req.body.password);
+    user.mustChangePassword = true;
+  }
   await user.save();
   res.json({ user });
 });
