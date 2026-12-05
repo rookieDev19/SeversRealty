@@ -111,3 +111,22 @@ test('IT admin sets a user password: too short refused; the new one works and mu
   assert.equal(login.status, 200);
   assert.equal(login.body.user.mustChangePassword, true);
 });
+
+test('add employee with a set password; users Search By user ID, full name, type, status', async () => {
+  const admin = await agentFor(await makeUser('it_admin'));
+  const short = await admin.post('/api/users').send({ firstName: 'Ana', lastName: 'Reyes Cruz', email: 'ana.short@t.l', role: 'accounting', password: 'short' });
+  assert.equal(short.status, 400);
+  const r = await admin.post('/api/users').send({ firstName: 'Ana', lastName: 'Reyes Cruz', email: 'ana@t.l', role: 'accounting', password: 'SetByAdmin1' });
+  assert.equal(r.status, 201);
+  assert.doesNotMatch(r.body.demo ?? '', /SetByAdmin1/);
+  const login = await api().post('/api/auth/login').send({ email: 'ana@t.l', password: 'SetByAdmin1' });
+  assert.equal(login.body.user.mustChangePassword, true);
+  const ids = async query => (await admin.get(`/api/users?${new URLSearchParams(query)}`)).body.users.map(u => u.email);
+  assert.deepEqual(await ids({ field: 'userId', q: r.body.user.userId }), ['ana@t.l']);
+  assert.ok((await ids({ field: 'name', q: 'Ana Cruz' })).includes('ana@t.l'));
+  assert.ok(!(await ids({ field: 'name', q: 'Ana Santos' })).includes('ana@t.l'));
+  assert.ok((await ids({ field: 'role', q: 'accounting' })).includes('ana@t.l'));
+  assert.ok(!(await ids({ field: 'role', q: 'liaison' })).includes('ana@t.l'));
+  assert.ok((await ids({ field: 'status', q: 'Active' })).includes('ana@t.l'));
+  assert.ok(!(await ids({ field: 'status', q: 'Inactive' })).includes('ana@t.l'));
+});

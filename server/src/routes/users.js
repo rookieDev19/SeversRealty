@@ -11,14 +11,18 @@ export const pick = (body, keys) => Object.fromEntries(keys.filter(k => body[k] 
 export const dateRange = (from, to) => ({ ...(from && { $gte: new Date(`${from}T00:00:00`) }), ...(to && { $lte: new Date(`${to}T23:59:59.999`) }) });
 export const escapeRegex =s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export async function createAccount(fields, role) {
-  const temp = tempPassword();
+// password: set by the IT admin, who gives it to the employee; otherwise a temporary one is emailed.
+// Either way it must be changed at the first login.
+export async function createAccount(fields, role, password) {
+  if (password) checkPassword(password);
+  const temp = password || tempPassword();
   const user = await User.create({
     ...pick(fields, EDITABLE), role, userId: await nextId('user', 'USR-', 5),
     passwordHash: await hashPassword(temp), mustChangePassword: true,
   });
-  const { demo } = await sendMail(user.email, 'Your Severs account is ready',
-    `Your Severs account ${user.email} is ready to use.\nUsername: ${user.email}\nTemporary Password: ${temp}\nPlease change your password after your first login.`);
+  const { demo } = await sendMail(user.email, 'Your Severs account is ready', password
+    ? `Your Severs account ${user.email} is ready to use.\nUsername: ${user.email}\nYour password was given to you by the IT administrator. Please change it after your first login.`
+    : `Your Severs account ${user.email} is ready to use.\nUsername: ${user.email}\nTemporary Password: ${temp}\nPlease change your password after your first login.`);
   return { user, demo };
 }
 
@@ -50,9 +54,16 @@ usersRouter.get('/client-lookup', requireRole('liaison'), async (req, res) => {
 
 const admin = requireRole('it_admin');
 
+// Search By, as on the other lists: user ID, full name (every word typed), user type, date created or status.
 usersRouter.get('/', admin, async (req, res) => {
-  const q = req.query.q ? new RegExp(escapeRegex(req.query.q), 'i') : null;
-  const filter = q ? { $or: [{ userId: q }, { firstName: q }, { lastName: q }, { email: q }, { role: q }] } : {};
+  const { field, q, from, to } = req.query;
+  const filter = {};
+  if (field === 'userId' && q) filter.userId = new RegExp(escapeRegex(q), 'i');
+  if (field === 'name' && q) filter.$and = String(q).trim().split(/\s+/).map(w => new RegExp(escapeRegex(w), 'i'))
+    .map(rx => ({ $or: [{ firstName: rx }, { middleName: rx }, { lastName: rx }] }));
+  if (field === 'role' && q) filter.role = String(q);
+  if (field === 'date' && (from || to)) filter.createdAt = dateRange(from, to);
+  if (field === 'status' && q) filter.status = String(q).toLowerCase();
   res.json({ users: await User.find(filter).sort({ userId: 1 }) });
 });
 
@@ -64,7 +75,7 @@ usersRouter.get('/:id', admin, async (req, res) => {
 
 usersRouter.post('/', admin, async (req, res) => {
   if (!STAFF.includes(req.body.role)) throw httpError(400, 'Choose an employee user type.');
-  const { user, demo } = await createAccount(req.body, req.body.role);
+  const { user, demo } = await createAccount(req.body, req.body.role, req.body.password);
   res.status(201).json({ user, demo });
 });
 

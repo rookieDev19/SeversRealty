@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { api, toQuery, useApi } from '../../api.js';
 import { ROLE_NAMES } from '../../auth.jsx';
 import { PersonInputs } from '../Account.jsx';
-import { Actions, Btn, DemoBox, ErrorText, Field, ListTitle, Loading, Modal, StatusText, Table, date, fullName, useConfirm } from '../../ui.jsx';
+import { Actions, Btn, DemoBox, ErrorText, Field, ListTitle, Loading, Modal, SearchBar, StatusText, Table, date, fullName, useConfirm } from '../../ui.jsx';
 
 const EMPLOYEE_ROLES = ['admin_manager', 'liaison', 'accounting', 'it_admin'];
 
 function UserForm({ user, onClose }) {
-  const [v, setV] = useState(user ? { ...user, birthdate: user.birthdate?.slice(0, 10), password: '' } : { role: 'liaison', citizenship: 'Filipino' });
+  const [v, setV] = useState(user ? { ...user, birthdate: user.birthdate?.slice(0, 10), password: '' } : { role: 'liaison', citizenship: 'Filipino', password: '' });
   const [demo, setDemo] = useState(null);
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
@@ -21,7 +21,7 @@ function UserForm({ user, onClose }) {
   };
   return (
     <Modal open wide onClose={() => onClose(!!demo)} title="User's Personal Information">
-      {demo ? <><p>The employee account was created. Their temporary password was sent by email.</p><DemoBox text={demo} /><Btn onClick={() => onClose(true)}>OK</Btn></> : (
+      {demo ? <><p>The employee account was created. {v.password ? 'Give them the password you set; they will change it at their first login.' : 'Their temporary password was sent by email.'}</p><DemoBox text={demo} /><Btn onClick={() => onClose(true)}>OK</Btn></> : (
         <form onSubmit={save} className="grid gap-3">
           <PersonInputs v={v} set={setV} />
           <div className="flex flex-wrap gap-6">
@@ -29,11 +29,11 @@ function UserForm({ user, onClose }) {
               <Field label="User Type:" className="w-xs max-w-full">
                 <select value={v.role} onChange={e => setV({ ...v, role: e.target.value })}>{EMPLOYEE_ROLES.map(r => <option key={r} value={r}>{ROLE_NAMES[r]}</option>)}</select>
               </Field>)}
-            {/* A new employee gets an emailed temporary password; an existing user's can be replaced here. */}
-            {user && <Field label="Password:" className="w-xs max-w-full">
-              <input type="password" autoComplete="new-password" minLength={8} value={v.password} placeholder="•••••••• (unchanged)"
-                onChange={e => setV({ ...v, password: e.target.value })} />
-            </Field>}
+            {/* Blank: a new employee gets an emailed temporary password, an existing user keeps theirs. */}
+            <Field label="Password:" className="w-xs max-w-full">
+              <input type="password" autoComplete="new-password" minLength={8} value={v.password}
+                placeholder={user ? '•••••••• (unchanged)' : 'blank: emailed temporary password'} onChange={e => setV({ ...v, password: e.target.value })} />
+            </Field>
           </div>
           {v.password && <p className="text-sm">The user will be asked to change this password at their next login.</p>}
           <ErrorText>{err}</ErrorText>
@@ -66,9 +66,11 @@ function Deactivate({ user, onClose }) {
 }
 
 export function Users() {
-  const [q, setQ] = useState('');
-  const [query, setQuery] = useState('');
-  const state = useApi(`/users${toQuery({ q: query })}`);
+  const [query, setQuery] = useState({});
+  const state = useApi(`/users${toQuery(query)}`);
+  // User type is chosen by its name and searched by its role.
+  const roleOf = name => Object.keys(ROLE_NAMES).find(k => ROLE_NAMES[k] === name);
+  const search = ({ field, q, from, to } = {}) => setQuery(field === 'role' ? { field, q: roleOf(q) } : { field, q, from, to });
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(undefined); // undefined = closed, null = add, user = edit
   const [deact, setDeact] = useState(null);
@@ -82,11 +84,9 @@ export function Users() {
   return (
     <div>
       <ListTitle>List of All Users</ListTitle>
-      <form onSubmit={e => { e.preventDefault(); setQuery(q); }} className="flex gap-3 items-center my-3">
-        <span className="font-bold">Search:</span>
-        <input aria-label="Search users" placeholder="User ID, name, email or type" value={q} onChange={e => setQ(e.target.value)} />
-        <Btn type="submit">Search</Btn>
-      </form>
+      <SearchBar onSearch={search} fields={[{ value: 'userId', label: 'USER ID' }, { value: 'name', label: 'FULL NAME' },
+        { value: 'role', label: 'USER TYPE', kind: 'select', options: Object.values(ROLE_NAMES) },
+        { value: 'date', label: 'DATE CREATED', kind: 'date' }, { value: 'status', label: 'STATUS', kind: 'select', options: ['Active', 'Inactive'] }]} />
       <ErrorText>{err}</ErrorText>
       <Loading state={state} />
       <Table rows={state.data?.users} selected={sel?._id} onRow={setSel} cols={[
