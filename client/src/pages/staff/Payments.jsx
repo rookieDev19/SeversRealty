@@ -58,9 +58,12 @@ export function Dues() {
   const [paying, setPaying] = useState(null);
   const [find, setFind] = useState({});
   // The dues list is small (one row per unpaid installment up to the month), so Search By filters it here.
+  // Text: every word typed must appear ("Juan Cruz" finds Juan Orn Dela Cruz). Dates compare as local days.
+  const words = String(find.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const day = d => new Date(d).toLocaleDateString('en-CA');
   const rows = state.data?.dues.filter(d => (find.field === 'dueDate'
-    ? (!find.from || d.dueDate.slice(0, 10) >= find.from) && (!find.to || d.dueDate.slice(0, 10) <= find.to)
-    : !find.field || String(d[find.field] ?? '').toLowerCase().includes(find.q.toLowerCase())));
+    ? (!find.from || day(d.dueDate) >= find.from) && (!find.to || day(d.dueDate) <= find.to)
+    : !find.field || words.every(w => String(d[find.field] ?? '').toLowerCase().includes(w))));
   const total = rows?.reduce((a, d) => a + d.total, 0) ?? 0;
   return (
     <div>
