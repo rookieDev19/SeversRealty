@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Payment, Owner, User, nextId, fullName } from '../models.js';
+import { Payment, Owner, User, House, nextId, fullName } from '../models.js';
 import { requireRole, httpError, ownRows } from '../auth.js';
 import { penaltyFor, dueItems } from '../money.js';
 import { escapeRegex, dateRange } from './users.js';
@@ -73,19 +73,36 @@ export function withBalance(p) {
     balance: p.owner ? s.filter(i => !settled(i)).reduce((a, i) => a + i.amount, 0) : undefined };
 }
 
+// Search By, as on the decks: transaction ID, owner name, unit name, due date (from/to) or date of payment (from/to).
+const rxOf = v => new RegExp(escapeRegex(String(v).trim()), 'i');
+async function ownersOfUnit(text) {
+  const rx = rxOf(text);
+  const houses = (await House.find().populate('model', 'name')).filter(h => rx.test(`${h.model?.name} ${h.code}`));
+  return Owner.find({ house: { $in: houses } }, '_id');
+}
+async function clientsNamed(text) {
+  const words = String(text).trim().split(/\s+/).filter(Boolean).map(w => new RegExp(escapeRegex(w), 'i'));
+  return User.find({ $and: words.map(rx => ({ $or: [{ firstName: rx }, { middleName: rx }, { lastName: rx }] })) }, '_id');
+}
+
 paymentsRouter.get('/', requireRole(), async (req, res) => {
-  const { q, from, to } = req.query;
+  const { q, from, to, trxId, name, unit, dueFrom, dueTo } = req.query;
   const filter = ownRows(req);
   if (req.user.role === 'liaison') throw httpError(403, 'You do not have access to this.');
   if (from || to) filter.createdAt = dateRange(from, to);
+  if (trxId) filter.trxId = rxOf(trxId);
+  if (name) filter.client = { ...filter.client && { $eq: filter.client }, $in: await clientsNamed(name) };
+  if (unit) filter.owner = { $in: await ownersOfUnit(unit) };
   if (q) {
     const rx = new RegExp(escapeRegex(q), 'i');
     const clients = await User.find({ $or: [{ firstName: rx }, { lastName: rx }] }, '_id');
     const owners = await Owner.find({ ownerId: rx }, '_id');
     filter.$or = [{ trxId: rx }, { receiptNo: rx }, { client: { $in: clients } }, { owner: { $in: owners } }];
   }
-  if (req.query.owner) filter.owner = req.query.owner;
-  const payments = (await Payment.find(filter).populate(PAY_POP).sort({ createdAt: -1 })).map(withBalance);
+  if (req.query.owner) filter.owner = String(req.query.owner);
+  const due = dateRange(dueFrom, dueTo);
+  const payments = (await Payment.find(filter).populate(PAY_POP).sort({ createdAt: -1 })).map(withBalance)
+    .filter(p => !(dueFrom || dueTo) || (p.dueDate && !(due.$gte && p.dueDate < due.$gte) && !(due.$lte && p.dueDate > due.$lte)));
   res.json({ payments, total: payments.reduce((a, p) => a + p.amount + p.penalty, 0) });
 });
 

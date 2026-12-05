@@ -93,12 +93,15 @@ export function Records() {
   const [open, setOpen] = useState(null);
   const [query, setQuery] = useState({});
   const state = useApi(`/payments${toQuery(query)}`);
-  const search = ({ field, q, from, to } = {}) => setQuery(field === 'date' ? { from, to } : field ? { q } : {});
+  // The decks' Search By; a client's records are all their own, so they get no owner name.
+  const search = ({ field, q, from, to } = {}) => setQuery(field === 'date' ? { from, to } : field === 'due' ? { dueFrom: from, dueTo: to } : field ? { [field]: q } : {});
+  const fields = [{ value: 'trxId', label: 'TRANSACTION ID' }, ...(user.role === 'client' ? [] : [{ value: 'name', label: 'OWNER NAME' }]),
+    { value: 'unit', label: 'UNIT NAME' }, { value: 'due', label: 'DUE DATE', kind: 'date' }, { value: 'date', label: 'DATE OF PAYMENT', kind: 'date' }];
   return (
     <div>
       <ListTitle>List of Payments Record</ListTitle>
       <PrintHead title="List of Payments Record" />
-      <SearchBar onSearch={search} fields={[{ value: 'date', label: 'DATE OF PAYMENT', kind: 'date' }, { value: 'q', label: 'TRANSACTION ID / OWNER / NAME' }]} />
+      <SearchBar onSearch={search} fields={fields} />
       <Loading state={state} />
       <Table rows={state.data?.payments} onRow={setOpen} cols={[
         { key: 'trxId', label: 'Transaction ID No.' }, { key: 'n', label: 'Owner Name', render: p => fullName(p.client) },

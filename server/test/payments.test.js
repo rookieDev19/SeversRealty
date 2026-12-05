@@ -131,3 +131,20 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   assert.equal((await manager.get(`/api/applications/files/${withPhoto.body.owner.photo}`)).status, 200);
   assert.equal((await manager.get(`/api/applications/files/${withPhoto.body.owner.agreement}`)).status, 200);
 });
+
+test('records search: transaction ID, owner name, unit name, due date, date of payment', async () => {
+  const id = await newOwner();
+  const r = (await pay(id, 1, INSTALLMENT)).body.payment;
+  const row = (await manager.get(`/api/payments?trxId=${r.trxId}`)).body.payments;
+  assert.deepEqual(row.map(p => p.trxId), [r.trxId]);
+  const { client, owner, dueDate, createdAt } = row[0];
+  const has = async query => (await manager.get(`/api/payments?${new URLSearchParams(query)}`)).body.payments.some(p => p.trxId === r.trxId);
+  assert.ok(await has({ name: `${client.firstName} ${client.lastName}` }));
+  assert.ok(!(await has({ name: 'Nobody Here' })));
+  assert.ok(await has({ unit: `${owner.house.model.name} ${owner.house.code}` }));
+  assert.ok(!(await has({ unit: 'No Such Unit' })));
+  const day = d => new Date(d).toLocaleDateString('en-CA'); // local YYYY-MM-DD
+  assert.ok(await has({ dueFrom: day(dueDate), dueTo: day(dueDate) }));
+  assert.ok(!(await has({ dueTo: '2000-01-01' })));
+  assert.ok(await has({ from: day(createdAt), to: day(Date.now() + 86400000) }));
+});
