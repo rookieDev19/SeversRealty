@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { api, useApi } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { UNIT_TYPES } from '../public/Units.jsx';
+import Units, { UNIT_TYPES } from '../public/Units.jsx';
 import { HouseGrid, UnitFacts } from '../public/UnitDetails.jsx';
-import { Btn, ErrorText, Field, ListTitle, Loading, Modal, Tabs, peso, toCentavos, useConfirm } from '../../ui.jsx';
+import { Btn, ErrorText, Field, ListTitle, Loading, Modal, toCentavos, useConfirm } from '../../ui.jsx';
 
 const FIELDS = [['name', 'HOME MODEL:'], ['unitType', 'UNIT TYPE:', UNIT_TYPES], ['location', 'UNIT LOCATION:'],
   ['lotArea', 'LOT AREA (sqm):', 'number'], ['floorArea', 'FLOOR AREA (sqm):', 'number'], ['bedrooms', 'BEDROOMS:', 'number'],
@@ -83,31 +83,21 @@ export default function UnitsAdmin() {
   const { user } = useAuth();
   const canManage = ['it_admin', 'admin_manager'].includes(user.role);
   const phases = useApi('/units/phases');
-  const [phase, setPhase] = useState(null);
   const list = phases.data?.phases ?? [];
-  const current = phase ?? list[0];
-  const models = useApi(current ? `/units/models?phase=${current._id}` : null);
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
+  // Remounting the list after a save reloads it.
+  const [version, setVersion] = useState(0);
 
-  return (
+  if (open) return (
     <div>
-      <ListTitle>{canManage ? 'Housing Units Management' : 'List of Home Units'}</ListTitle>
-      <Tabs tabs={list.map(p => p.name)} active={current?.name} onChange={n => { setPhase(list.find(p => p.name === n)); setOpen(null); }} />
-      {open ? <ModelDetail id={open} canManage={canManage} phases={list} onBack={() => { setOpen(null); models.reload(); }} /> : <>
-        {canManage && <Btn color="green" className="mb-3" onClick={() => setAdding(true)}>Add Unit</Btn>}
-        <Loading state={models} />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {models.data?.models.map(m => (
-            <button key={m._id} type="button" onClick={() => setOpen(m._id)} className="text-left border hover:shadow">
-              <img src={m.photos[0] || '/img/logo.png'} alt="" className="h-36 w-full object-cover" />
-              <div className="bg-gray-300 font-bold px-2 py-1">{m.name} – {m.unitType}</div>
-              <div className="px-2 py-1 text-sm">{peso(m.price)}<br />Total Units: {m.total} · Available: {m.available} · Sold: {m.sold}</div>
-            </button>
-          ))}
-        </div>
-      </>}
-      {adding && <ModelForm phases={list} onClose={saved => { setAdding(false); if (saved) models.reload(); }} />}
+      <ListTitle>Housing Units Management</ListTitle>
+      <ModelDetail id={open} canManage={canManage} phases={list} onBack={() => setOpen(null)} />
     </div>
   );
+  return <>
+    <Units key={version} title="Housing Units Management" onOpen={setOpen}
+      action={canManage && <Btn onClick={() => setAdding(true)}>Add Unit</Btn>} />
+    {adding && <ModelForm phases={list} onClose={saved => { setAdding(false); if (saved) setVersion(v => v + 1); }} />}
+  </>;
 }
