@@ -72,7 +72,7 @@ export const Loading = ({ state }) => (state.loading ? <p className="p-4">Loadin
 // Navy panel with a dark title tab, as on the public deck pages.
 export const Panel = ({ title, children }) => (
   <section className="w-full bg-sev-navy text-white border border-black pb-6">
-    <h2 className="mx-auto w-fit min-w-[min(24rem,100%)] text-center bg-sev-navy-dark text-2xl font-bold uppercase px-8 py-3">{title}</h2>
+    <h2 className="mx-auto w-fit min-w-96 text-center bg-sev-navy-dark text-2xl font-bold uppercase px-8 py-3">{title}</h2>
     <div className="px-6">{children}</div>
   </section>
 );
@@ -172,23 +172,24 @@ export function SearchBar({ fields, onSearch }) {
 // ---------- table ----------
 // cols: [{ key, label, render?(row), noPrint? }]. Phones get one card per row (sev-table in index.css).
 // Caps a scrolling box so its page, or its pop-up, fits the screen: the box scrolls instead (never below 240px).
-export function useFitScreen(ref, { active = true, before } = {}) {
+// ownSection: size for the box's own <section> only, for a page that goes on below it.
+export function useFitScreen(ref, { active = true, before, ownSection } = {}) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el) return;
     const fit = () => {
       before?.(el);
-      const dlg = el.closest('dialog'), page = el.closest('.page-scroll');
+      const dlg = el.closest('dialog'), page = el.closest('.page-scroll'), section = ownSection && el.closest('section');
       el.style.maxHeight = '';
       let used, room;
       if (dlg) {
         used = dlg.firstChild.offsetHeight + (el.parentElement.closest('.sev-scroll')?.scrollHeight ?? 0);
         room = Math.floor(window.innerHeight * 0.92) - 1;
       } else if (page) {
-        used = page.scrollHeight;
+        used = section ? section.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : page.scrollHeight;
         room = page.clientHeight;
       } else [used, room] = [document.documentElement.scrollHeight, window.innerHeight];
-      el.style.maxHeight = `${Math.max(240, room - (used - el.offsetHeight) - 1)}px`; // -1: heights are rounded
+      el.style.maxHeight = `${Math.max(240, room - (used - el.offsetHeight))}px`;
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -217,7 +218,7 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
         <tbody>
           {rows?.length ? rows.map((r, i) => (
             <tr key={r._id ?? i} onClick={onRow && (() => onRow(r))}
-              className={`bg-white hover:bg-sev-row ${onRow ? 'cursor-pointer' : ''} ${selected && selected === r._id ? '!bg-sky-200 font-bold' : ''}`}>
+              className={`bg-white hover:bg-sev-row ${onRow ? 'cursor-pointer' : ''} ${selected && selected === r._id ? '!bg-sky-200' : ''}`}>
               {cols.map(c => <td key={c.key ?? c.label} data-label={c.label} className={`text-center whitespace-nowrap border border-gray-300 ${hide(c)}`}><span>{c.render ? c.render(r) : r[c.key]}</span></td>)}
             </tr>
           )) : <tr><td colSpan={cols.length} className="text-center font-bold text-red-600 py-6">{rows ? empty : 'Loading…'}</td></tr>}
