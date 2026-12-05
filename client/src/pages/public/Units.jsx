@@ -46,9 +46,9 @@ export default function Units({ title = 'List of Home Units', action, onOpen }) 
   const phases = useApi('/units/phases');
   const models = useApi(`/units/models${toQuery(query)}`);
   const base = user ? '/home-units' : '/units';
-  // The cards scroll inside the panel. On the landing page the guide follows, so the panel alone fills the screen.
+  // The cards scroll inside the panel and the page stays put.
   const grid = useRef(null);
-  useFitScreen(grid, { ownSection: !user });
+  useFitScreen(grid);
 
   const body = <>
     <UnitFilters phases={phases.data?.phases ?? []} onSearch={setQuery}>{action}</UnitFilters>

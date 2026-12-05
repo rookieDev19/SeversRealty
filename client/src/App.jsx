@@ -37,9 +37,9 @@ function Header({ system }) {
   );
 }
 
-// Public home: units, then the application guide below; /login and /forgot open the login pop-up over it.
+// Public home: the units, filling the screen; /login and /forgot open the login pop-up over it. The guide has its own page.
 function Landing({ login }) {
-  return <div className="grid gap-8"><Units /><Guide />{login && <Login />}</div>;
+  return <><Units />{login && <Login />}</>;
 }
 
 // The page is always the screen's height: header and menu stay, only the content below them scrolls (.page-scroll).
@@ -48,7 +48,8 @@ function PublicChrome() {
     <div className="h-dvh flex flex-col print:block print:h-auto">
       <Header />
       <div className="no-print flex flex-col items-end gap-2 px-6 py-3 font-bold">
-        <div className="flex gap-10 text-xl">
+        <div className="flex flex-wrap justify-end gap-x-6 sm:gap-x-10 gap-y-1 text-base sm:text-xl">
+          <NavLink to="/guide" className="hover:underline underline-offset-4">APPLICATION GUIDE</NavLink>
           <NavLink to="/contact" className="hover:underline underline-offset-4">CONTACT US</NavLink>
           <NavLink to="/about" className="hover:underline underline-offset-4">ABOUT US</NavLink>
         </div>
@@ -126,6 +127,7 @@ export default function App() {
       <Route element={<Shell />}>
         <Route index element={user ? <Navigate to="/home" replace /> : <Landing />} />
         <Route path="units/:id" element={<UnitDetails />} />
+        <Route path="guide" element={<Guide />} />
         <Route path="contact" element={<Contact />} />
         <Route path="about" element={<About />} />
         <Route path="login" element={user ? <Navigate to="/home" replace /> : <Landing login />} />
