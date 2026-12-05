@@ -118,23 +118,45 @@ export function Records() {
   );
 }
 
-// Row click on a record: this payment, then every payment of the same home owner.
+// Row click on a record, as on the decks: the payment history of that home owner; a history row opens its
+// transaction details (BACK returns to the history).
+const frequencyOf = (x, owner) => (x.type === 'Monthly Amortization' ? owner?.frequency?.toUpperCase() : x.type);
 function TransactionDetails({ p, onClose }) {
   const navigate = useNavigate();
-  const owner = useApi(p.owner?._id ? `/owners/${p.owner._id}` : null);
+  const [pick, setPick] = useState(null);
+  const owner = useApi(p.owner?._id ? `/payments?owner=${p.owner._id}` : null);
   const history = p.owner?._id ? owner.data?.payments : [p];
+  const x = pick ?? p;
+  const paidSoFar = (history ?? [x]).filter(h => new Date(h.createdAt) <= new Date(x.createdAt)).reduce((a, h) => a + h.amount + h.penalty, 0);
   return (
     <Modal open wide onClose={onClose} title="Transaction Details">
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-        <Fact label="Transaction ID:">{p.trxId}</Fact><Fact label="Date of Payment:">{date(p.createdAt)}</Fact><Fact label="Due Date:">{date(p.dueDate)}</Fact>
+      <div className="flex flex-wrap justify-between gap-4 mb-4">
+        <div className="grid gap-2 w-56">
+          <Fact label="Transaction ID No.:">{x.trxId}</Fact>
+          {pick && <><Fact label="OWNER NAME:">{fullName(p.client)}</Fact><Fact label="UNIT ID:">{unitLabel(p.owner?.house)}</Fact></>}
+        </div>
+        <div className="grid gap-2 w-56 content-start">
+          <Fact label="Date of Payment:">{date(x.createdAt)}</Fact><Fact label="Due Date:">{date(x.dueDate)}</Fact>
+        </div>
       </div>
-      <h4 className="text-center font-bold mb-2">PAYMENT HISTORY</h4>
-      <Table rows={history} onRow={x => navigate(`/receipt/${x.trxId}`)} cols={[
-        { key: 'receiptNo', label: 'OR Number' }, { key: 'trxId', label: 'Transaction ID No.' }, { key: 'type', label: 'Payment Type' },
-        { key: 'a', label: 'Amount', render: x => peso(x.amount + x.penalty) }, { key: 'd', label: 'Date of Payment', render: x => date(x.createdAt) },
-      ]} />
-      <p className="text-center text-sm mt-1">Click a payment to open its official receipt.</p>
-      <Actions><Btn onClick={onClose}>Close</Btn></Actions>
+      {pick ? <>
+        <h4 className="text-center font-bold text-lg mb-3">TRANSACTION DETAILS</h4>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-3 mb-2">
+          <Fact label="PAYMENT FREQUENCY:">{frequencyOf(x, p.owner)}</Fact><Fact label="PAYMENT FOR:">{x.type}</Fact>
+          <Fact label="AMOUNT DUE:">{peso(x.amount)}</Fact><Fact label="PENALTY:">{x.penalty ? peso(x.penalty) : ''}</Fact>
+          <Fact label="AMOUNT PAID:">{peso(x.received - x.change)}</Fact><Fact label="TOTAL AMOUNT PAID:">{peso(paidSoFar)}</Fact>
+          <Fact label="BALANCE:">{peso(x.balance)}</Fact>
+        </div>
+        <Actions><Btn onClick={() => setPick(null)}>Back</Btn><Btn color="navy" onClick={() => navigate(`/receipt/${x.trxId}`)}>Official Receipt</Btn></Actions>
+      </> : <>
+        <h4 className="text-center font-bold mb-2">PAYMENT HISTORY</h4>
+        <Loading state={owner} />
+        <Table rows={history} onRow={setPick} selected={p._id} cols={[
+          { key: 'receiptNo', label: 'OR Number' }, { key: 'trxId', label: 'Transaction ID No.' }, { key: 'type', label: 'Payment Type' },
+          { key: 'a', label: 'Amount', render: h => peso(h.amount + h.penalty) }, { key: 'd', label: 'Date of Payment', render: h => date(h.createdAt) },
+        ]} />
+        <Actions><Btn onClick={onClose}>Close</Btn></Actions>
+      </>}
     </Modal>
   );
 }
