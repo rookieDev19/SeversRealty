@@ -114,6 +114,17 @@ test('client avails a unit (Pending), liaison moves it to For Payment which rese
   assert.equal((await House.findById(house._id)).status, 'reserved');
 });
 
+test('another unit only after every home the client owns is fully paid', async () => {
+  const u = await makeUser('client'), client = u._id, c = await agentFor(u);
+  const first = (await submit(liaison, { house: await makeHouse(), existingUserId: client })).body.application;
+  const ownerId = (await accounting.post(`/api/applications/${first._id}/reservation-payment`).send({ received: 5_000_00 })).body.owner._id;
+  const house = await makeHouse();
+  assert.equal((await c.post('/api/applications/avail').send({ houseId: house._id })).status, 409);
+  assert.equal((await submit(liaison, { house, existingUserId: client })).status, 409);
+  await Owner.updateOne({ _id: ownerId }, { $set: { 'schedule.$[].status': 'paid' } });
+  assert.equal((await c.post('/api/applications/avail').send({ houseId: house._id })).status, 201);
+});
+
 test('search by applicant and status; requirement file served to staff only', async () => {
   const house = await makeHouse();
   const app = (await submit(liaison, { house, token: await otpToken(liaison, 'find@t.l'), formData: form({ firstName: 'Kidlat', lastName: 'Santos' }) })).body.application;

@@ -43,11 +43,18 @@ applicationsRouter.post('/otp/verify', liaison, async (req, res) => {
   res.json({ otpToken: signToken({ email, purpose: 'apply' }, '15m') });
 });
 
+// A client acquires another unit only once every home they own is fully paid.
+export const UNPAID_HOME = 'This client still has a home that is not fully paid. Another unit can be acquired only after it is paid in full.';
+async function assertPaidUp(client) {
+  if (await Owner.exists({ client, accountState: 'Active', 'schedule.status': 'due' })) throw httpError(409, UNPAID_HOME);
+}
+
 // Resolves the buyer for an application or assumption: a verified new email, or an existing client.
 export async function resolveClient(body) {
   if (body.existingUserId) {
     const user = await User.findOne({ _id: body.existingUserId, role: 'client', status: 'active' });
     if (!user) throw httpError(400, 'Choose an existing client account.');
+    await assertPaidUp(user._id);
     return { user };
   }
   const claims = verifyToken(body.otpToken);
@@ -97,6 +104,7 @@ applicationsRouter.post('/', liaison, reqFiles, verifyMagic, async (req, res) =>
 applicationsRouter.post('/avail', requireRole('client'), async (req, res) => {
   const house = await House.findOne({ _id: req.body.houseId, status: 'available' });
   if (!house) throw httpError(409, HOUSE_GONE);
+  await assertPaidUp(req.user._id);
   if (await Application.exists({ client: req.user._id, house: house._id, status: { $in: ['Pending', 'For Payment'] } }))
     throw httpError(409, 'You already applied for this house.');
   const application = await Application.create({
@@ -139,6 +147,7 @@ applicationsRouter.post('/:id/reservation-payment', requireRole('accounting'), a
   if (app.status !== 'For Payment') throw httpError(409, 'This application is not waiting for a reservation payment.');
   const amount = app.house.model.reservationFee, received = Math.round(Number(req.body.received));
   if (!(received >= amount)) throw httpError(400, 'INSUFFICIENT AMOUNT!');
+  await assertPaidUp(app.client); // an older application may predate a home bought since
   const now = new Date();
   if (!await Application.findOneAndUpdate({ _id: app._id, status: 'For Payment' }, { status: 'Approved', approvedAt: now, paidAt: now }))
     throw httpError(409, 'This reservation fee was already paid.');

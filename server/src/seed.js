@@ -119,15 +119,24 @@ async function homeowner(client, modelName, idx, start, paidCount, lateNos = [])
   return owner;
 }
 
-await homeowner(clients.juan, 'Zaara', 0, new Date('2026-02-10'), 9);
-await homeowner(clients.maria, 'Zuri', 0, new Date('2026-02-15'), 6, [3]);
+// Pays off everything still due in one receipt: a client may acquire another unit only once their homes are fully paid.
+async function payInFull(owner, on) {
+  const due = owner.schedule.filter(i => i.status === 'due'), total = due.reduce((a, i) => a + i.amount, 0);
+  const p = await issueReceipt({ type: 'Monthly Amortization', amount: total, received: total, client: owner.client, owner: owner._id,
+    installments: due.map(i => i.no), receivedBy: staff.accounting._id, remarks: 'Fully paid' });
+  await backdate(p, on);
+  for (const item of due) Object.assign(item, { status: 'paid', paidAt: on, trxId: p.trxId });
+  await owner.save();
+}
+
+const juanFirst = await homeowner(clients.juan, 'Zaara', 0, new Date('2026-02-10'), 2);
+await payInFull(juanFirst, new Date('2026-04-25'));
+const mariaFirst = await homeowner(clients.maria, 'Zuri', 0, new Date('2026-02-15'), 1);
+await payInFull(mariaFirst, new Date('2026-04-10'));
 const elaine = await homeowner(clients.elaine, 'Paniqui', 0, new Date('2025-06-01'), 0);
-// Elaine paid in full: mark every installment paid for the land-title demo.
-for (const item of elaine.schedule) Object.assign(item, { status: 'paid', paidAt: new Date('2026-10-21'), trxId: 'FULL' });
+// Elaine paid in full, with the land-title requirements complete, for the land-title demo.
 elaine.landTitle.requirementsComplete = true;
-await elaine.save();
-await backdate(await issueReceipt({ type: 'Monthly Amortization', amount: elaine.schedule.reduce((a, i) => a + i.amount, 0), received: elaine.schedule.reduce((a, i) => a + i.amount, 0),
-  client: clients.elaine._id, owner: elaine._id, installments: elaine.schedule.map(i => i.no), receivedBy: staff.accounting._id, remarks: 'Fully paid' }), new Date('2026-10-21'));
+await payInFull(elaine, new Date('2026-10-21'));
 
 // An assumption, as POST /applications/assume does it: Sandro paid 3 months, then Mayumi took over the rest for a transfer fee.
 const sandro = await homeowner(clients.sandro, 'Sheena', 1, new Date('2026-03-05'), 3);
@@ -141,12 +150,14 @@ const fee = await issueReceipt({ type: 'Transfer Fee', amount: transferFee, rece
   owner: mayumi._id, receivedBy: staff.liaison._id, remarks: 'Assumption Confirmed' });
 await backdate(fee, assumedOn);
 
-// Owners of more than one unit: Juan holds three, Maria two. Added last so the earlier owner IDs stay put.
-await homeowner(clients.juan, 'Zoya', 0, new Date('2026-05-03'), 6);
+// Owners of more than one unit: Juan holds three, Maria two, each bought after the one before was paid off.
+// Added last so the earlier owner IDs stay put.
+const juanSecond = await homeowner(clients.juan, 'Zoya', 0, new Date('2026-05-03'), 2);
+await payInFull(juanSecond, new Date('2026-08-01'));
 await homeowner(clients.juan, 'Tanza', 0, new Date('2026-08-12'), 3, [2]);
 await homeowner(clients.maria, 'Zaria', 0, new Date('2026-04-20'), 7);
 
-await application(clients.mayumi, 'Zuri', 1, 'Pending', new Date('2026-10-15'));
+await application(clients.elaine, 'Zuri', 1, 'Pending', new Date('2026-10-25')); // Elaine's home is paid off, so she may apply
 await application(clients.kidlat, 'Zyrell', 1, 'For Payment', new Date('2026-10-16'));
 await application(clients.sandro, 'Sheena', 0, 'Cancelled', new Date('2026-10-17'));
 
