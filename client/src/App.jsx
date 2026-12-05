@@ -42,9 +42,10 @@ function Landing({ login }) {
   return <div className="grid gap-8"><Units /><Guide />{login && <Login />}</div>;
 }
 
+// The page is always the screen's height: header and menu stay, only the content below them scrolls (.page-scroll).
 function PublicChrome() {
   return (
-    <>
+    <div className="h-dvh flex flex-col print:block print:h-auto">
       <Header />
       <div className="no-print flex flex-col items-end gap-2 px-6 py-3 font-bold">
         <div className="flex gap-10 text-xl">
@@ -53,8 +54,10 @@ function PublicChrome() {
         </div>
         <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 rounded shadow hover:brightness-110">Login</span></Link>
       </div>
-      <main className="box-content mx-auto max-w-[90rem] px-[2.5%] pb-12"><Outlet /></main>
-    </>
+      <div className="page-scroll sev-scroll flex-1 min-h-0 overflow-y-auto print:overflow-visible">
+        <main className="box-content mx-auto max-w-[90rem] px-[2.5%] pb-12"><Outlet /></main>
+      </div>
+    </div>
   );
 }
 
@@ -71,7 +74,7 @@ function AppChrome({ user }) {
     navigate('/');
   };
   return (
-    <>
+    <div className="h-dvh flex flex-col print:block print:h-auto">
       <div className="no-print"><Header system /></div>
       <nav className="no-print bg-sev-menu flex flex-wrap gap-x-2 px-3 text-[clamp(0.8rem,1.35vw,1.1rem)]" aria-label="Main menu">
         {MENUS[user.role].map(([label, to]) => (typeof to === 'string'
@@ -87,14 +90,16 @@ function AppChrome({ user }) {
         <span className="font-bold text-lg">Welcome, {user.firstName}!</span>
         <Btn color="red" className="min-w-28" onClick={logout}>Logout</Btn>
       </div>
+      <div className="page-scroll sev-scroll flex-1 min-h-0 overflow-y-auto print:overflow-visible">
       <main className="box-content mx-auto max-w-[90rem] px-[2.5%] pb-12">
         {user.mustChangePassword && (
           <p className="no-print bg-yellow-100 border border-yellow-500 p-2 my-2">You are using a temporary password. <Link className="underline font-bold" to="/account?change=1">Change it now</Link>.</p>
         )}
         <Outlet />
       </main>
+      </div>
       {confirmEl}
-    </>
+    </div>
   );
 }
 

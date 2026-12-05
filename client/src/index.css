@@ -31,6 +31,7 @@
   input, select, textarea { @apply border border-gray-400 rounded px-2 py-1 bg-white text-black; }
   dialog::backdrop { background: rgb(0 0 0 / 0.45); }
   /* Scrollbars inside lists and forms; a list's track starts below its header row (--head, set by Table). */
+  .sev-scroll { scrollbar-color: auto; scrollbar-width: auto; } /* the page's standard scrollbar colours would switch the styling below off */
   .sev-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
   .sev-scroll::-webkit-scrollbar-track { background: #e5e7eb; }
   .sev-scroll::-webkit-scrollbar-track:vertical { margin-top: var(--head, 0px); }

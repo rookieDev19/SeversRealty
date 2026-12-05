@@ -46,15 +46,15 @@ export default function Units({ title = 'List of Home Units', action, onOpen }) 
   const phases = useApi('/units/phases');
   const models = useApi(`/units/models${toQuery(query)}`);
   const base = user ? '/home-units' : '/units';
-  // Signed in, the cards scroll inside the panel and the page stays put; the landing page goes on below them, so it scrolls.
+  // The cards scroll inside the panel. On the landing page the guide follows, so the panel alone fills the screen.
   const grid = useRef(null);
-  useFitScreen(grid, !!user);
+  useFitScreen(grid, { ownSection: !user });
 
   const body = <>
     <UnitFilters phases={phases.data?.phases ?? []} onSearch={setQuery}>{action}</UnitFilters>
     <Loading state={models} />
     {models.data && !models.data.models.length && <p className="text-center font-bold text-red-300 py-8">NO RESULTS FOUND!</p>}
-    <div ref={grid} className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${user ? 'sev-scroll overflow-y-auto pr-2 print:overflow-visible' : ''}`}>
+    <div ref={grid} className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 sev-scroll overflow-y-auto pr-2 print:overflow-visible`}>
       {models.data?.models.map(m => { const Card = onOpen ? 'button' : Link; return (
         <Card key={m._id} {...(onOpen ? { type: 'button', onClick: () => onOpen(m._id) } : { to: `${base}/${m._id}` })} className="group block w-full text-left text-black">
           <div className="relative">

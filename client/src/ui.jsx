@@ -172,16 +172,23 @@ export function SearchBar({ fields, onSearch }) {
 // ---------- table ----------
 // cols: [{ key, label, render?(row), noPrint? }]. Phones get one card per row (sev-table in index.css).
 // Caps a scrolling box so its page, or its pop-up, fits the screen: the box scrolls instead (never below 240px).
-export function useFitScreen(ref, active = true, before) {
+// ownSection: size for the box's own <section> only, for a page that goes on below it.
+export function useFitScreen(ref, { active = true, before, ownSection } = {}) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!active || !el) return;
     const fit = () => {
       before?.(el);
-      const dlg = el.closest('dialog');
+      const dlg = el.closest('dialog'), page = el.closest('.page-scroll'), section = ownSection && el.closest('section');
       el.style.maxHeight = '';
-      const used = dlg ? dlg.firstChild.offsetHeight + (el.parentElement.closest('.sev-scroll')?.scrollHeight ?? 0) : document.documentElement.scrollHeight;
-      const room = dlg ? Math.floor(window.innerHeight * 0.92) - 1 : window.innerHeight;
+      let used, room;
+      if (dlg) {
+        used = dlg.firstChild.offsetHeight + (el.parentElement.closest('.sev-scroll')?.scrollHeight ?? 0);
+        room = Math.floor(window.innerHeight * 0.92) - 1;
+      } else if (page) {
+        used = section ? section.getBoundingClientRect().bottom - page.getBoundingClientRect().top + page.scrollTop : page.scrollHeight;
+        room = page.clientHeight;
+      } else [used, room] = [document.documentElement.scrollHeight, window.innerHeight];
       el.style.maxHeight = `${Math.max(240, room - (used - el.offsetHeight))}px`;
     };
     fit();
@@ -196,11 +203,11 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
   const hide = c => (c.noPrint ? 'no-print' : '');
   const box = useRef(null);
   // A list too wide for its space (one line per cell) turns into cards; it turns back once there is room.
-  useFitScreen(box, true, el => {
+  useFitScreen(box, { before: el => {
     const t = el.firstChild;
     t.classList.remove('stacked'); t.classList.toggle('stacked', t.scrollWidth > el.clientWidth + 1);
     el.style.setProperty('--head', `${t.tHead.offsetHeight}px`); // the scrollbar starts under the header row
-  });
+  } });
   return (
     // Long lists scroll inside their own box with the column names held at the top.
     <div ref={box} className="sev-scroll overflow-auto print:overflow-visible">
