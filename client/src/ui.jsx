@@ -98,7 +98,7 @@ export const Fact = ({ label, children, className = '' }) => (
     <div className="fact-v bg-sev-field text-black text-center rounded-sm px-2 py-1 min-h-8 break-words">{children}</div></div>
 );
 // Buttons centered under a list, as on every deck list.
-export const Actions = ({ children }) => <div className="no-print flex flex-wrap justify-center gap-3 my-4">{children}</div>;
+export const Actions = ({ children }) => <div className="sev-actions no-print flex flex-wrap justify-center gap-3 my-4">{children}</div>;
 
 // Drawn icons, one 2px stroke family (24px grid).
 const PATHS = {
@@ -194,6 +194,8 @@ export function useFitScreen(ref, { active = true, before, ownSection } = {}) {
       before?.(el);
       const dlg = el.closest('dialog'), page = el.closest('.page-scroll'), section = ownSection && el.closest('section');
       el.style.maxHeight = '';
+      // Phones scroll the page itself; a box inside a box is too small to use there.
+      if (window.innerWidth < 768) return;
       let used, room;
       if (dlg) {
         used = dlg.firstChild.offsetHeight + (el.parentElement.closest('.sev-scroll')?.scrollHeight ?? 0);
@@ -259,13 +261,13 @@ export function Modal({ open, onClose, title, children, wide, narrow, dark }) {
   return (
     // React passes a nested dialog's close up to this one; only react to our own.
     // Only the body scrolls, so the title bar and its scrollbar never overlap.
-    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92vh] open:flex open:flex-col overflow-hidden print:max-h-none print:overflow-visible ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92dvh] max-w-[calc(100vw-1rem)] open:flex open:flex-col overflow-hidden print:max-h-none print:overflow-visible ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
       {open && <>
         <div className="shrink-0 flex items-center bg-sev-table text-white">
           <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>
           <button type="button" aria-label="Close" onClick={onClose} className="no-print px-3 py-2 hover:bg-white/15"><Icon name="close" /></button>
         </div>
-        <div className={`sev-scroll min-h-0 overflow-y-auto print:overflow-visible p-5 ${dark ? 'bg-sev-navy text-white' : 'bg-gray-200'}`}>{children}</div>
+        <div className={`sev-scroll min-h-0 overflow-y-auto print:overflow-visible p-3 sm:p-5 ${dark ? 'bg-sev-navy text-white' : 'bg-gray-200'}`}>{children}</div>
       </>}
     </dialog>
   );

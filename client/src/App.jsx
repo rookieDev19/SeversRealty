@@ -34,11 +34,11 @@ const MyHome = page(() => import('./pages/client/MyHome.jsx'));
 function Header({ system }) {
   const s = useApi('/content/settings').data?.settings ?? {};
   return (
-    <header className="bg-sev-red text-white grid grid-cols-[3.5rem_1fr_3.5rem] sm:grid-cols-[6rem_1fr_6rem] items-center gap-2 px-3 py-2 sm:min-h-24" style={s.headerColor ? { backgroundColor: s.headerColor } : undefined}>
-      <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="size-14 sm:size-20 object-contain" /></Link>
+    <header className="bg-sev-red text-white grid grid-cols-[2.75rem_1fr_2.75rem] sm:grid-cols-[6rem_1fr_6rem] items-center gap-2 px-2 sm:px-3 py-1.5 sm:py-2 sm:min-h-24" style={s.headerColor ? { backgroundColor: s.headerColor } : undefined}>
+      <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="size-11 sm:size-20 object-contain" /></Link>
       <div className="text-center font-bold leading-tight">
-        <div className="text-[clamp(1.5rem,3.2vw,2.6rem)] tracking-wide">{s.systemName || 'SEVER’S REALTY'}</div>
-        {system && <div className="text-[clamp(1rem,2.4vw,2rem)]">DEVELOPMENT MANAGEMENT SYSTEM</div>}
+        <div className="text-[clamp(1.25rem,3.2vw,2.6rem)] tracking-wide">{s.systemName || 'SEVER’S REALTY'}</div>
+        {system && <div className="text-[clamp(0.7rem,2.4vw,2rem)]">DEVELOPMENT MANAGEMENT SYSTEM</div>}
       </div>
     </header>
   );
@@ -90,7 +90,7 @@ function AppChrome({ user }) {
         <button type="button" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm font-bold hover:bg-black/10">
           <Icon name={open ? 'close' : 'menu'} />Menu
         </button>
-        <span className="ml-auto font-bold truncate">Welcome, {user.firstName}!</span>
+        <span className="ml-auto min-w-0 text-sm font-bold truncate">Welcome, {user.firstName}!</span>
         <Btn color="red" className="shrink-0" onClick={logout}>Logout</Btn>
       </div>
       <nav id="main-menu" className={`no-print bg-sev-menu px-3 text-[clamp(0.8rem,1.35vw,1.1rem)] md:flex md:flex-wrap md:gap-x-2 ${open ? 'max-md:grid max-md:pb-2 max-md:text-base max-md:max-h-[60dvh] max-md:overflow-y-auto' : 'max-md:hidden'}`} aria-label="Main menu">

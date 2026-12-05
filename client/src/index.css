@@ -94,3 +94,11 @@ td { font-variant-numeric: tabular-nums; }
   .print-head img, .print-head p { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 .print-only { display: none; }
+
+/* Phones: a page's buttons stay pinned at the bottom of the screen while its list scrolls (pop-ups keep theirs in place). */
+@media screen and (max-width: 767px) {
+  .page-scroll .sev-actions:not(dialog .sev-actions) {
+    position: sticky; bottom: 0; z-index: 2; margin-block: 0.5rem 0; padding-block: 0.6rem;
+    background: rgb(255 255 255 / 0.94); border-top: 1px solid #d1d5db; backdrop-filter: blur(4px);
+  }
+}
