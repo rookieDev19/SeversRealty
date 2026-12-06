@@ -22,7 +22,7 @@ export const ageOf = b => (b ? Math.floor((Date.now() - new Date(b)) / 31_557_60
 const BTN = { blue: 'bg-sev-blue', red: 'bg-red-600', grey: 'bg-gray-500', green: 'bg-green-700', navy: 'bg-sev-navy' };
 export function Btn({ color = 'blue', className = '', ...props }) {
   return <button type="button" {...props}
-    className={`${BTN[color]} text-white text-sm font-bold uppercase px-4 py-1.5 rounded shadow transition-[filter] hover:brightness-110 disabled:bg-gray-400 disabled:shadow-none disabled:hover:brightness-100 disabled:cursor-not-allowed ${className}`} />;
+    className={`${BTN[color]} text-white text-sm font-bold uppercase px-4 py-1.5 max-md:min-h-10 rounded shadow transition-[filter] hover:brightness-110 disabled:bg-gray-400 disabled:shadow-none disabled:hover:brightness-100 disabled:cursor-not-allowed ${className}`} />;
 }
 export const ListTitle = ({ children }) => (
   <h2 className="no-print mx-auto mt-6 mb-2 w-fit min-w-[min(20rem,100%)] text-center bg-sev-orange text-white font-bold text-[clamp(1.25rem,3.5vw,1.5rem)] uppercase px-8 py-1.5">{children}</h2>
@@ -261,7 +261,7 @@ export function Modal({ open, onClose, title, children, wide, narrow, dark }) {
   return (
     // React passes a nested dialog's close up to this one; only react to our own.
     // Only the body scrolls, so the title bar and its scrollbar never overlap.
-    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92dvh] max-w-[calc(100vw-1rem)] open:flex open:flex-col overflow-hidden print:max-h-none print:overflow-visible ${wide ? 'w-[min(1000px,95vw)]' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
+    <dialog ref={ref} onClose={e => e.target === ref.current && onClose?.()} className={`m-auto rounded p-0 max-h-[92dvh] max-w-[calc(100vw-1rem)] open:flex open:flex-col overflow-hidden print:max-h-none print:overflow-visible ${wide ? 'w-[min(1000px,95vw)] max-md:m-0 max-md:w-full max-md:max-w-full max-md:h-dvh max-md:max-h-dvh max-md:rounded-none' : narrow ? 'w-[min(400px,95vw)]' : 'w-[min(560px,95vw)]'}`}>
       {open && <>
         <div className="shrink-0 flex items-center bg-sev-table text-white">
           <h3 className="flex-1 text-center font-bold uppercase py-2 pl-8">{title}</h3>

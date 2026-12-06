@@ -76,7 +76,7 @@ function AppChrome({ user }) {
   // Phones: the menu folds behind a Menu button and closes after each page change.
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
-  const item = ({ isActive }) => `block px-3 py-1.5 rounded-sm text-left whitespace-nowrap ${isActive ? 'bg-[#595959] text-white' : 'hover:bg-black/10'}`;
+  const item = ({ isActive }) => `block px-3 py-1.5 max-md:py-2.5 rounded-sm text-left whitespace-nowrap ${isActive ? 'bg-[#595959] text-white' : 'hover:bg-black/10'}`;
   const logout = async () => {
     if (!await ask('Are you sure you want to logout?')) return;
     await api('/auth/logout', { method: 'POST' });
@@ -86,6 +86,9 @@ function AppChrome({ user }) {
   return (
     <div className="h-dvh flex flex-col print:block print:h-auto">
       <div className="no-print"><Header system /></div>
+      {/* Phones: the menu opens over the page; tapping the dimmed page closes it. */}
+      {open && <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="md:hidden fixed inset-0 z-30 bg-black/40" />}
+      <div className="relative z-40">
       <div className="no-print md:hidden flex items-center gap-3 bg-sev-menu px-3 py-1.5">
         <button type="button" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm font-bold hover:bg-black/10">
           <Icon name={open ? 'close' : 'menu'} />Menu
@@ -93,7 +96,7 @@ function AppChrome({ user }) {
         <span className="ml-auto min-w-0 text-sm font-bold truncate">Welcome, {user.firstName}!</span>
         <Btn color="red" className="shrink-0" onClick={logout}>Logout</Btn>
       </div>
-      <nav id="main-menu" className={`no-print bg-sev-menu px-3 text-[clamp(0.8rem,1.35vw,1.1rem)] md:flex md:flex-wrap md:gap-x-2 ${open ? 'max-md:grid max-md:pb-2 max-md:text-base max-md:max-h-[60dvh] max-md:overflow-y-auto' : 'max-md:hidden'}`} aria-label="Main menu">
+      <nav id="main-menu" className={`no-print bg-sev-menu px-3 text-[clamp(0.8rem,1.35vw,1.1rem)] md:flex md:flex-wrap md:gap-x-2 ${open ? 'max-md:grid max-md:absolute max-md:inset-x-0 max-md:top-full max-md:shadow-lg max-md:pb-3 max-md:text-base max-md:max-h-[70dvh] max-md:overflow-y-auto' : 'max-md:hidden'}`} aria-label="Main menu">
         {MENUS[user.role].map(([label, to]) => (typeof to === 'string'
           ? <NavLink key={to} to={to} className={item}>{label}</NavLink>
           : <div key={label} className="relative group">
@@ -103,6 +106,7 @@ function AppChrome({ user }) {
             </div>
           </div>))}
       </nav>
+      </div>
       <div className="no-print max-md:hidden flex flex-col items-end gap-1.5 px-6 pt-2">
         <span className="font-bold text-lg">Welcome, {user.firstName}!</span>
         <Btn color="red" className="min-w-28" onClick={logout}>Logout</Btn>

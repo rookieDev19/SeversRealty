@@ -54,7 +54,7 @@ export default function Units({ title = 'List of Home Units', action, onOpen }) 
     <UnitFilters phases={phases.data?.phases ?? []} onSearch={setQuery}>{action}</UnitFilters>
     {!models.loading && <Loading state={models} />}
     {models.data && !models.data.models.length && <p className="text-center font-bold text-red-300 py-8">NO RESULTS FOUND!</p>}
-    <div ref={grid} className={`grid gap-6 sm:grid-cols-2 lg:grid-cols-3 sev-scroll overflow-y-auto pr-2 print:overflow-visible`}>
+    <div ref={grid} className={`grid gap-4 sm:gap-6 min-[480px]:grid-cols-2 lg:grid-cols-3 sev-scroll overflow-y-auto pr-2 print:overflow-visible`}>
       {models.loading && !models.data && Array.from({ length: 6 }, (_, i) => <div key={i} role="status" aria-label="Loading"><Skeleton className="h-48 !rounded-none" /><Skeleton className="h-9 mt-1 !rounded-none" /><Skeleton className="h-8 mt-1 !rounded-none" /></div>)}
       {models.data?.models.map(m => { const Card = onOpen ? 'button' : Link; return (
         <Card key={m._id} {...(onOpen ? { type: 'button', onClick: () => onOpen(m._id) } : { to: `${base}/${m._id}` })} className="group block w-full text-left text-black">
