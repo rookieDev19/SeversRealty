@@ -87,10 +87,9 @@ export const Application = model('Application', new Schema({
   photo: String,
   requirements: [{ type: { type: String, enum: REQUIREMENTS }, file: String }],
   paymentMethod: { type: String, default: 'Cash' },
-  status: { type: String, enum: ['Pending', 'For Payment', 'Approved', 'Cancelled'], default: 'Pending' },
+  status: { type: String, enum: ['For Payment', 'Paid'], default: 'For Payment' }, // the decks show only these two
   createdBy: ref('User'),
   approvedAt: Date,
-  cancelledAt: Date,
   paidAt: Date,
 }, { timestamps: true }));
 

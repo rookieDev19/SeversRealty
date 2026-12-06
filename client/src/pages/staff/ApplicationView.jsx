@@ -19,7 +19,7 @@ export default function ApplicationView({ id, onClose }) {
 
   const act = async (text, path) => {
     if (!await ask(text)) return;
-    try { await api(`/applications/${a._id}/${path}`, { method: 'PATCH' }); state.reload(); } catch (x) { setErr(x.message); }
+    try { await api(`/applications/${a._id}/${path}`, { method: 'PATCH' }); onClose(); } catch (x) { setErr(x.message); } // cancel removes it, so close and refresh the list
   };
   const f = a?.form;
   const m = a?.house.model;
@@ -64,8 +64,7 @@ export default function ApplicationView({ id, onClose }) {
         <ErrorText>{err}</ErrorText>
         <Actions>
           <Btn onClick={() => setUnit(true)}>View Unit</Btn>
-          {user.role === 'liaison' && a.status === 'Pending' && <Btn onClick={() => act('Move this application to For Payment? The house will be reserved.', 'for-payment')}>For Payment</Btn>}
-          {user.role === 'liaison' && ['Pending', 'For Payment'].includes(a.status)
+          {user.role === 'liaison' && a.status === 'For Payment'
             && <Btn color="red" onClick={() => act('Are you sure you want to cancel this Application?', 'cancel')}>Cancel Application</Btn>}
           <Btn onClick={close}>Close</Btn>
         </Actions>

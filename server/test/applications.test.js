@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, teardown, makeUser, agentFor, api } from './helpers.js';
 import { makeHouse, otpToken, submit, form, REQS } from './fixtures.js';
-import { House, Otp, Owner } from '../src/models.js';
+import { Application, House, Otp, Owner } from '../src/models.js';
 
 let liaison, accounting, manager;
 before(async () => {
@@ -88,7 +88,7 @@ test('reservation payment: below fee 400; ok creates owner, house sold, receipts
   assert.equal((await liaison.post(url).send({ received: 6_000_00 })).status, 403);
 });
 
-test('cancel frees the house; approved cannot be cancelled', async () => {
+test('cancel removes the unpaid application and frees the house; paid cannot be cancelled', async () => {
   const house = await makeHouse();
   const app = (await submit(liaison, { house, token: await otpToken(liaison, 'c1@t.l') })).body.application;
   // Only the liaison cancels: the IT admin and admin manager are refused.
@@ -96,22 +96,23 @@ test('cancel frees the house; approved cannot be cancelled', async () => {
   assert.equal((await (await agentFor(await makeUser('it_admin'))).patch(`/api/applications/${app._id}/cancel`)).status, 403);
   assert.equal((await liaison.patch(`/api/applications/${app._id}/cancel`)).status, 200);
   assert.equal((await House.findById(house._id)).status, 'available');
+  assert.equal(await Application.exists({ _id: app._id }), null);
+  assert.equal((await manager.get(`/api/applications/files/${app.requirements[0].file}`)).status, 404);
   assert.equal((await liaison.patch(`/api/applications/${app._id}/cancel`)).status, 409);
 });
 
-test('client avails a unit (Pending), liaison moves it to For Payment which reserves the house', async () => {
+test('client avails a unit: For Payment at once, house held; a second avail on it is refused', async () => {
   const house = await makeHouse();
   const c = await agentFor(await makeUser('client'));
   const a = await c.post('/api/applications/avail').send({ houseId: house._id });
   assert.equal(a.status, 201);
-  assert.equal(a.body.application.status, 'Pending');
-  assert.equal((await House.findById(house._id)).status, 'available');
-  // Only the liaison approves: the IT admin and admin manager are refused.
-  for (const role of ['it_admin', 'admin_manager']) {
-    assert.equal((await (await agentFor(await makeUser(role))).patch(`/api/applications/${a.body.application._id}/for-payment`)).status, 403);
-  }
-  assert.equal((await liaison.patch(`/api/applications/${a.body.application._id}/for-payment`)).status, 200);
+  assert.equal(a.body.application.status, 'For Payment');
   assert.equal((await House.findById(house._id)).status, 'reserved');
+  const other = await agentFor(await makeUser('client'));
+  assert.equal((await other.post('/api/applications/avail').send({ houseId: house._id })).status, 409);
+  const paid = await accounting.post(`/api/applications/${a.body.application._id}/reservation-payment`).send({ received: 5_000_00 });
+  assert.equal(paid.status, 200);
+  assert.equal((await Application.findById(a.body.application._id)).status, 'Paid');
 });
 
 test('another unit only after every home the client owns is fully paid', async () => {

@@ -30,10 +30,12 @@ export const uploadedFiles = req => (Array.isArray(req.files) ? req.files : Obje
 export const saveFile = (sub, filename, buffer) => new Promise((resolve, reject) =>
   bucket(sub).openUploadStream(filename).on('error', reject).on('finish', resolve).end(buffer));
 
+export async function deleteStored(sub, filename) {
+  for (const { _id } of await bucket(sub).find({ filename }).toArray()) await bucket(sub).delete(_id);
+}
+
 export async function removeUploads(req) {
-  for (const f of uploadedFiles(req).filter(f => f.saved)) {
-    for (const { _id } of await bucket(f.bucket).find({ filename: f.filename }).toArray()) await bucket(f.bucket).delete(_id);
-  }
+  for (const f of uploadedFiles(req).filter(f => f.saved)) await deleteStored(f.bucket, f.filename);
 }
 
 // The browser's MIME type is only a claim; check the file's first bytes, then store the files.

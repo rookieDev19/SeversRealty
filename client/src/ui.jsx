@@ -245,7 +245,7 @@ export function Table({ cols, rows, onRow, selected, empty = 'NO RECORDS FOUND!'
 }
 
 export const StatusText = ({ s }) => {
-  const color = { Resolved: 'text-green-700', Approved: 'text-green-700', Completed: 'text-green-700', PAID: 'text-green-700',
+  const color = { Resolved: 'text-green-700', Paid: 'text-green-700', Completed: 'text-green-700', PAID: 'text-green-700',
     Cancelled: 'text-red-600', CANCELLED: 'text-red-600', Inactive: 'text-red-600', 'For Payment': 'text-sev-blue', RELEASED: 'text-green-700' }[s];
   return <span className={`font-semibold ${color ?? ''}`}>{s}</span>;
 };

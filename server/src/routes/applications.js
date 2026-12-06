@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { Application, House, UnitModel, Owner, Otp, User, REQUIREMENTS, STAFF, nextId } from '../models.js';
 import { requireRole, httpError, signToken, verifyToken, ownRows } from '../auth.js';
-import { requirements, verifyMagic, sendFile } from '../upload.js';
+import { requirements, verifyMagic, sendFile, deleteStored } from '../upload.js';
 import { sendMail } from '../mail.js';
 import { buildSchedule } from '../money.js';
 import { createAccount, escapeRegex, pick, dateRange } from './users.js';
@@ -49,10 +49,10 @@ async function assertPaidUp(client) {
   if (await Owner.exists({ client, accountState: 'Active', 'schedule.status': 'due' })) throw httpError(409, UNPAID_HOME);
 }
 
-// One application at a time: a client with one still Pending or For Payment cannot start another.
+// One application at a time: a client with one still For Payment cannot start another.
 export const PENDING_APPLICATION = 'This client already has a pending application. Finish or cancel it first.';
 async function assertNoPendingApplication(client) {
-  if (await Application.exists({ client, status: { $in: ['Pending', 'For Payment'] } })) throw httpError(409, PENDING_APPLICATION);
+  if (await Application.exists({ client, status: 'For Payment' })) throw httpError(409, PENDING_APPLICATION);
 }
 
 // Resolves the buyer for an application or assumption: a verified new email, or an existing client.
@@ -108,32 +108,27 @@ applicationsRouter.post('/', liaison, reqFiles, verifyMagic, async (req, res) =>
 });
 
 // --- Client avails a unit ------------------------------------------------------
+// Goes straight to For Payment and holds the house, like the liaison's ADD.
 applicationsRouter.post('/avail', requireRole('client'), async (req, res) => {
-  const house = await House.findOne({ _id: req.body.houseId, status: 'available' });
-  if (!house) throw httpError(409, HOUSE_GONE);
   await assertPaidUp(req.user._id);
   await assertNoPendingApplication(req.user._id);
-  const application = await Application.create({
-    appId: await nextId('application', 'APP-', 4), client: req.user._id, house: house._id,
-    form: { ...pick(req.user.toObject(), FORM), email: req.user.email }, status: 'Pending',
-  });
-  res.status(201).json({ application });
+  const house = await holdHouse(req.body.houseId);
+  if (!house) throw httpError(409, HOUSE_GONE);
+  try {
+    const application = await Application.create({
+      appId: await nextId('application', 'APP-', 4), client: req.user._id, house: house._id,
+      form: { ...pick(req.user.toObject(), FORM), email: req.user.email }, status: 'For Payment',
+    });
+    res.status(201).json({ application });
+  } catch (err) { await releaseHouse(house._id); throw err; }
 });
 
-applicationsRouter.patch('/:id/for-payment', liaison, async (req, res) => {
-  const app = await Application.findOne({ _id: req.params.id, status: 'Pending' });
-  if (!app) throw httpError(409, 'Only a Pending application can be moved to For Payment.');
-  if (!await holdHouse(app.house)) throw httpError(409, HOUSE_GONE);
-  const updated = await Application.findOneAndUpdate({ _id: app._id, status: 'Pending' }, { status: 'For Payment' }, { new: true });
-  if (!updated) { await releaseHouse(app.house); throw httpError(409, 'The application was changed by someone else.'); }
-  res.json({ application: updated });
-});
-
+// With no Cancelled status, cancelling removes the unpaid application and its files, and frees the house.
 applicationsRouter.patch('/:id/cancel', liaison, async (req, res) => {
-  const application = await Application.findOneAndUpdate({ _id: req.params.id, status: { $in: ['Pending', 'For Payment'] } },
-    { status: 'Cancelled', cancelledAt: new Date() });
-  if (!application) throw httpError(409, 'Only a Pending or For Payment application can be cancelled.');
-  if (application.status === 'For Payment') await releaseHouse(application.house);
+  const application = await Application.findOneAndDelete({ _id: req.params.id, status: 'For Payment' });
+  if (!application) throw httpError(409, 'Only an application that is still For Payment can be cancelled.');
+  await releaseHouse(application.house);
+  for (const file of [application.photo, ...application.requirements.map(r => r.file)].filter(Boolean)) await deleteStored('req', file).catch(() => {});
   res.json({ ok: true });
 });
 
@@ -155,7 +150,7 @@ applicationsRouter.post('/:id/reservation-payment', requireRole('accounting'), a
   if (!(received >= amount)) throw httpError(400, 'INSUFFICIENT AMOUNT!');
   await assertPaidUp(app.client); // an older application may predate a home bought since
   const now = new Date();
-  if (!await Application.findOneAndUpdate({ _id: app._id, status: 'For Payment' }, { status: 'Approved', approvedAt: now, paidAt: now }))
+  if (!await Application.findOneAndUpdate({ _id: app._id, status: 'For Payment' }, { status: 'Paid', approvedAt: now, paidAt: now }))
     throw httpError(409, 'This reservation fee was already paid.');
   await House.updateOne({ _id: app.house._id }, { status: 'sold' });
   const owner = await createOwner({ client: app.client, house: app.house._id, model: app.house.model, application: app._id, start: now });

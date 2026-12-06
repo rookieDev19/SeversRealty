@@ -94,7 +94,7 @@ async function application(client, modelName, idx, status, date) {
   const house = houses[modelName][idx];
   const app = await Application.create({ appId: await nextId('application', 'APP-', 4), client, house, status,
     form: { ...client.toObject(), email: client.email }, createdBy: staff.liaison._id, paymentMethod: 'Cash',
-    photo: DEMO_PHOTO, createdAt: date, ...(status === 'Cancelled' && { cancelledAt: date }) });
+    photo: DEMO_PHOTO, createdAt: date });
   if (status === 'For Payment') await House.updateOne({ _id: house._id }, { status: 'reserved' });
   return app;
 }
@@ -102,7 +102,7 @@ async function application(client, modelName, idx, status, date) {
 // An approved buyer: reservation receipt, owner, and `paidCount` installments paid (late ones carry the 3% penalty).
 async function homeowner(client, modelName, idx, start, paidCount, lateNos = []) {
   const model = models[modelName], house = houses[modelName][idx];
-  const app = await application(client, modelName, idx, 'Approved', start);
+  const app = await application(client, modelName, idx, 'Paid', start);
   await Application.updateOne({ _id: app._id }, { approvedAt: start, paidAt: start });
   await House.updateOne({ _id: house._id }, { status: 'sold' });
   const owner = await createOwner({ client: client._id, house: house._id, model, application: app._id, start });
@@ -158,9 +158,8 @@ await payInFull(juanSecond, new Date('2026-08-01'));
 await homeowner(clients.juan, 'Tanza', 0, new Date('2026-08-12'), 3, [2]);
 await homeowner(clients.maria, 'Zaria', 0, new Date('2026-04-20'), 7);
 
-await application(clients.elaine, 'Zuri', 1, 'Pending', new Date('2026-10-25')); // Elaine's home is paid off, so she may apply
+await application(clients.elaine, 'Zuri', 1, 'For Payment', new Date('2026-10-25')); // Elaine's home is paid off, so she may apply
 await application(clients.kidlat, 'Zyrell', 1, 'For Payment', new Date('2026-10-16'));
-await application(clients.sandro, 'Sheena', 0, 'Cancelled', new Date('2026-10-17'));
 
 const now = new Date();
 await Request.create([

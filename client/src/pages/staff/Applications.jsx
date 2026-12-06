@@ -7,7 +7,7 @@ import { UNIT_TYPES } from '../public/Units.jsx';
 import { Actions, Btn, ErrorText, Field, ListTitle, Loading, Modal, PesoInput, SearchBar, StatusText, Table,
   fullName, longDate, peso, PreparedBy, PrintHead, toCentavos, useConfirm } from '../../ui.jsx';
 
-export const STATUSES = ['Pending', 'For Payment', 'Approved', 'Cancelled'];
+export const STATUSES = ['For Payment', 'Paid'];
 export const appCols = [
   { key: 'appId', label: 'Application ID No.' },
   { key: 'date', label: 'Application Date', render: a => longDate(a.createdAt) },
