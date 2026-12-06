@@ -113,4 +113,8 @@ td { font-variant-numeric: tabular-nums; }
   .sev-search select, .sev-search input { width: 100%; min-width: 0; text-align: left; text-align-last: left; padding-left: 0.75rem; }
   .sev-search > button { grid-column: 2; justify-self: end; min-width: 8rem; }
   .sev-search > div { grid-column: 1; justify-self: start; margin-left: 0; }
+  /* Unit filters: Phase and Search By side by side, each name above its field; the unit name/type field spans the row. */
+  .sev-units.sev-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sev-units > label { display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; margin-left: 0; }
+  .sev-units.sev-search > :is(select, input) { grid-column: 1 / -1; }
 }

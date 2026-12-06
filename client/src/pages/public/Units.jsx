@@ -15,7 +15,7 @@ export function UnitFilters({ phases, onSearch, children }) {
     onSearch({ phase: v.phase || undefined, ...(v.field === 'dateBuilt' ? { from: v.from, to: v.to } : v.field ? { [v.field]: v.q } : {}) });
   };
   return (
-    <form onSubmit={submit} className="sev-search no-print flex flex-wrap items-center gap-3 my-5 font-bold">
+    <form onSubmit={submit} className="sev-search sev-units no-print flex flex-wrap items-center gap-3 my-5 font-bold">
       <label className="flex items-center gap-2">PHASE:
         <select value={v.phase} onChange={set('phase')}>
           <option value="">ALL</option>{phases.map(p => <option key={p._id} value={p._id}>{p.name.toUpperCase()}</option>)}
