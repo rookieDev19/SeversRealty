@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { BuyerStep, TakePhoto } from './AddApplication.jsx';
+import { BuyerStep, EMPLOYMENT, TakePhoto } from './AddApplication.jsx';
 import { PersonInputs, PERSON_FIELDS } from '../Account.jsx';
 import { Btn, DemoBox, ErrorText, Field, ListTitle, PesoInput, Table, fullName, longDate, peso, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
 
@@ -109,6 +109,7 @@ export default function Assume() {
       {owner && <div className="mb-4 border p-3 rounded">
         <p><b>Assume From:</b> {fullName(owner.client)} <span className="whitespace-nowrap">({owner.ownerId})</span></p>
         <p><b>Unit:</b> {unitLabel(owner.house)} · <b>Price:</b> {peso(owner.price)} · <b>Remaining Balance:</b> {peso(owner.balance)}</p>
+        <p><b>Years to Pay:</b> {owner.yearsToPay} · <b>Payment Frequency:</b> {owner.frequency}</p>
         {!buyer && <Btn color="grey" className="mt-2" onClick={() => setOwner(null)}>Change</Btn>}
       </div>}
 
@@ -117,7 +118,8 @@ export default function Assume() {
       {owner && buyer && (
         <form onSubmit={submit} className="grid gap-4">
           {buyer.existingUser ? <p><b>Assuming Buyer:</b> {buyerName} ({buyer.existingUser.email})</p>
-            : <><h3 className="font-bold">ASSUMING BUYER ({buyer.email})</h3><PersonInputs v={form} set={setForm} fields={PERSON_FIELDS.filter(([k]) => k !== 'email')} /></>}
+            : <><h3 className="font-bold">ASSUMING BUYER ({buyer.email})</h3><PersonInputs v={form} set={setForm} fields={PERSON_FIELDS.filter(([k]) => k !== 'email')} />
+              <h3 className="font-bold">EMPLOYMENT</h3><PersonInputs v={form} set={setForm} fields={EMPLOYMENT} /></>}
           <div className="flex flex-wrap gap-4 items-start">
             <Field label="Assuming buyer's photo (ID PIC):"><input type="file" accept="image/jpeg,image/png" capture="user" onChange={e => setPhoto(e.target.files[0])} /></Field>
             <TakePhoto onPhoto={setPhoto} />

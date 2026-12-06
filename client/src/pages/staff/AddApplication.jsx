@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, useApi } from '../../api.js';
 import { PersonInputs, PERSON_FIELDS } from '../Account.jsx';
-import { HouseGrid } from '../public/UnitDetails.jsx';
+import { HouseGrid, monthlyOf } from '../public/UnitDetails.jsx';
 import { Btn, DemoBox, ErrorText, Field, ListTitle, Modal, fullName, peso, useConfirm } from '../../ui.jsx';
 
 export const TERMS = [
@@ -18,7 +18,7 @@ export const TERMS = [
 ];
 const REQS = [['govId', 'Gov. ID'], ['birthCert', 'Birth Cert.'], ['marriageCert', 'Marriage Cert. (if married)'],
   ['certEmployment', 'Cert. of Employment'], ['payslips', '3 Months Payslips'], ['proofBilling', 'Proof of Billing']];
-const EMPLOYMENT = [['employmentStatus', 'Employment Status:', ['', 'Employed', 'Self-Employed', 'Unemployed']],
+export const EMPLOYMENT = [['employmentStatus', 'Employment Status:', ['', 'Employed', 'Self-Employed', 'Unemployed']],
   ['occupation', 'Occupation:'], ['employer', 'Employer/Organization:'], ['monthlyIncome', 'Monthly Income (₱):', 'number']];
 
 // Step 1 for applications and assumptions: NEW USER (email + OTP) or EXISTING USER (client account).
@@ -220,6 +220,8 @@ export default function AddApplication() {
           <p><b>Applicant:</b> {fullName(form)} ({form.email})</p>
           <p><b>Selected Home Unit:</b> {choice.model.name} House {choice.house.code}</p>
           <p><b>Price of Home Unit:</b> {peso(choice.model.price)} · <b>Reservation Fee:</b> {peso(choice.model.reservationFee)}</p>
+          {/* Set per model on the IT Admin's Home/Units page, so shown here, not chosen. */}
+          <p><b>Years to Pay:</b> {choice.model.yearsToPay} · <b>Payment Frequency:</b> {choice.model.paymentFrequency} · <b>Monthly Amortization:</b> {peso(monthlyOf(choice.model))}</p>
           <Field label="Reservation Payment Method:" className="max-w-xs">
             <select value={method} onChange={e => setMethod(e.target.value)}><option>Cash</option><option>Check</option></select>
           </Field>
