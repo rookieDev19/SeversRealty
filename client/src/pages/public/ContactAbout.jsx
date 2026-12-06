@@ -70,9 +70,9 @@ export function Contact() {
           </div>
           <h3 className="font-bold mt-4">SOCIAL MEDIA ACCOUNTS</h3>
           <div className="grid gap-4 justify-center text-base">
-            {(s.social ?? []).map(l => <a key={l} className="flex items-center gap-3 font-semibold italic text-sev-blue hover:underline underline-offset-4 [overflow-wrap:anywhere]" href={l} target="_blank" rel="noreferrer">
+            {(s.social ?? []).map(l => <a key={l} className="flex items-center gap-3 font-semibold italic text-sev-blue hover:underline underline-offset-4 [overflow-wrap:anywhere] max-md:min-h-11" href={l} target="_blank" rel="noreferrer">
               <img src="/img/facebook.png" alt="Facebook" className="h-7 w-7 shrink-0 object-contain" />{l.replace(/^https?:\/\/(www\.)?/, '')}</a>)}
-            {s.email && <a className="flex items-center gap-3 font-semibold italic text-sev-blue hover:underline underline-offset-4 [overflow-wrap:anywhere]" href={`mailto:${s.email}`}>
+            {s.email && <a className="flex items-center gap-3 font-semibold italic text-sev-blue hover:underline underline-offset-4 [overflow-wrap:anywhere] max-md:min-h-11" href={`mailto:${s.email}`}>
               <img src="/img/gmail.png" alt="Gmail" className="h-7 w-7 shrink-0 object-contain" />{s.email}</a>}
           </div>
         </div>}

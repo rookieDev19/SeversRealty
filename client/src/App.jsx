@@ -38,7 +38,7 @@ function Header({ system }) {
       <Link to="/" aria-label="Home"><img src={s.logo || '/img/logo.png'} alt="System logo" className="size-11 sm:size-20 object-contain" /></Link>
       <div className="text-center font-bold leading-tight">
         <div className="text-[clamp(1.25rem,3.2vw,2.6rem)] tracking-wide">{s.systemName || 'SEVER’S REALTY'}</div>
-        {system && <div className="text-[clamp(0.7rem,2.4vw,2rem)]">DEVELOPMENT MANAGEMENT SYSTEM</div>}
+        {system && <div className="text-[clamp(0.75rem,2.4vw,2rem)]">DEVELOPMENT MANAGEMENT SYSTEM</div>}
       </div>
     </header>
   );
@@ -56,10 +56,10 @@ function PublicChrome() {
       <Header />
       <div className="no-print flex max-sm:flex-row max-sm:items-center max-sm:justify-end flex-col items-end gap-x-4 gap-y-2 px-3 sm:px-6 py-2 sm:py-3 font-bold">
         <div className="flex gap-4 sm:gap-10 text-sm sm:text-xl">
-          <NavLink to="/contact" className="hover:underline underline-offset-4">CONTACT US</NavLink>
-          <NavLink to="/about" className="hover:underline underline-offset-4">ABOUT US</NavLink>
+          <NavLink to="/contact" className="hover:underline underline-offset-4 max-md:py-2.5 max-md:-my-2.5">CONTACT US</NavLink>
+          <NavLink to="/about" className="hover:underline underline-offset-4 max-md:py-2.5 max-md:-my-2.5">ABOUT US</NavLink>
         </div>
-        <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 rounded shadow hover:brightness-110">Login</span></Link>
+        <Link to="/login" className="rounded focus-visible:outline-2"><span className="inline-block bg-sev-blue text-white text-sm uppercase px-6 py-1.5 max-md:py-2.5 rounded shadow hover:brightness-110">Login</span></Link>
       </div>
       <div className="page-scroll sev-scroll flex-1 min-h-0 overflow-y-auto print:overflow-visible">
         <main className="box-content mx-auto max-w-[90rem] px-[2.5%] pb-12"><Suspense fallback={<SkeletonPage />}><Outlet /></Suspense></main>

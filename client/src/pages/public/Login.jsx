@@ -35,10 +35,10 @@ export default function Login() {
           <span className="flex bg-white rounded">
             <input type={show ? 'text' : 'password'} autoComplete="current-password" required value={password}
               onChange={e => setPassword(e.target.value)} className="flex-1 border-0" />
-            <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)} className="text-black px-2"><Icon name={show ? 'eyeOff' : 'eye'} /></button>
+            <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)} className="text-black px-2 max-md:px-3"><Icon name={show ? 'eyeOff' : 'eye'} /></button>
           </span>
         </Field>}
-        {!forgot && <button type="button" onClick={() => go('/forgot')} className="text-sky-300 underline text-sm text-left w-fit">Forgot password</button>}
+        {!forgot && <button type="button" onClick={() => go('/forgot')} className="text-sky-300 underline text-sm text-left w-fit max-md:py-2.5 max-md:-my-1">Forgot password</button>}
         <ErrorText>{err}</ErrorText>
         {result && <p className="text-green-300 font-semibold">{result.message}</p>}
         <div className="text-black"><DemoBox text={result?.demo} /></div>

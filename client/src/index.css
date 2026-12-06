@@ -106,6 +106,8 @@ td { font-variant-numeric: tabular-nums; }
 /* Phones: fields at 16px so iPhones do not zoom in on tap; search bars fill the width, one control per line. */
 @media screen and (max-width: 767px) {
   input, select, textarea { font-size: max(1rem, 1em); }
+  /* Thumb-sized fields (44px, the usual minimum tap height). */
+  input:not([type=checkbox], [type=radio], [type=file], [type=range]), select { min-height: 2.75rem; }
   /* Search bars: two fields side by side, each name above its field; Search sits under the fields at the right. */
   .sev-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 0.6rem 0.75rem; padding-left: 0; }
   .sev-search > label { display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; margin-left: 0; }
