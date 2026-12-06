@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, STAFF } from './auth.jsx';
 import { api, useApi } from './api.js';
@@ -76,6 +76,18 @@ function AppChrome({ user }) {
   // Phones: the menu is a drawer from the left; it closes on a page change, a tap outside it, or Esc.
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
+  // Swipe left on the drawer to close it; it follows the finger and snaps back on a short or vertical swipe.
+  const touch = useRef(null);
+  const [drag, setDrag] = useState(0);
+  const swipe = {
+    onTouchStart: e => { if (open) touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; },
+    onTouchMove: e => {
+      if (!touch.current) return;
+      const dx = e.touches[0].clientX - touch.current.x, dy = e.touches[0].clientY - touch.current.y;
+      setDrag(Math.abs(dx) > Math.abs(dy) ? Math.min(0, dx) : 0);
+    },
+    onTouchEnd: () => { if (drag < -60) setOpen(false); setDrag(0); touch.current = null; },
+  };
   useEffect(() => {
     if (!open) return;
     const esc = e => e.key === 'Escape' && setOpen(false);
@@ -100,7 +112,7 @@ function AppChrome({ user }) {
         <span className="ml-auto min-w-0 text-sm font-bold truncate">Welcome, {user.firstName}!</span>
         <Btn color="red" className="shrink-0" onClick={logout}>Logout</Btn>
       </div>
-      <nav id="main-menu" className={`no-print bg-sev-menu px-3 text-[clamp(0.8rem,1.35vw,1.1rem)] md:flex md:flex-wrap md:gap-x-2 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-[min(80vw,18rem)] max-md:flex max-md:flex-col max-md:pb-6 max-md:text-base max-md:overflow-y-auto max-md:shadow-2xl max-md:transition-[translate,visibility] max-md:duration-200 motion-reduce:transition-none ${open ? '' : 'max-md:-translate-x-full max-md:invisible'}`} aria-label="Main menu">
+      <nav id="main-menu" {...swipe} style={drag ? { translate: `${drag}px`, transition: 'none' } : undefined} className={`no-print bg-sev-menu px-3 text-[clamp(0.8rem,1.35vw,1.1rem)] md:flex md:flex-wrap md:gap-x-2 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-[min(80vw,18rem)] max-md:flex max-md:flex-col max-md:pb-6 max-md:text-base max-md:overflow-y-auto max-md:shadow-2xl max-md:transition-[translate,visibility] max-md:duration-200 motion-reduce:transition-none ${open ? '' : 'max-md:-translate-x-full max-md:invisible'}`} aria-label="Main menu">
         <div className="md:hidden sticky top-0 -mx-3 mb-1 flex items-center gap-2 bg-sev-red text-white px-3 py-3">
           <span className="flex-1 font-bold truncate">{user.firstName} {user.lastName}</span>
           <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="p-1 rounded-sm hover:bg-white/15"><Icon name="close" /></button>

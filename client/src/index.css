@@ -106,10 +106,11 @@ td { font-variant-numeric: tabular-nums; }
 /* Phones: fields at 16px so iPhones do not zoom in on tap; search bars fill the width, one control per line. */
 @media screen and (max-width: 767px) {
   input, select, textarea { font-size: max(1rem, 1em); }
-  .sev-search { padding-left: 0; column-gap: 0.75rem; }
-  .sev-search > select:nth-child(2) { flex: 1 1 0; width: auto; min-width: 0; }
-  .sev-search > :nth-child(n+3):not(button), .sev-search > label { flex: 1 1 100%; margin-left: 0; }
-  .sev-search > label > select, .sev-search > label > input { flex: 1 1 0; width: auto; min-width: 0; }
-  .sev-search > input, .sev-search > select:not(:nth-child(2)) { width: auto; }
-  .sev-search > button { flex: 1 1 100%; }
+  /* Search bars: label | field rows, every field the same width; Search sits under the fields at the right. */
+  .sev-search { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-auto-flow: row dense; align-items: center; gap: 0.6rem 0.75rem; padding-left: 0; }
+  .sev-search > label { display: contents; }
+  .sev-search > :is(select, input):not(:nth-child(2)) { grid-column: 2; }
+  .sev-search select, .sev-search input { width: 100%; min-width: 0; text-align: left; text-align-last: left; padding-left: 0.75rem; }
+  .sev-search > button { grid-column: 2; justify-self: end; min-width: 8rem; }
+  .sev-search > div { grid-column: 1; justify-self: start; margin-left: 0; }
 }
