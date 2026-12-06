@@ -162,13 +162,13 @@ export function SearchBar({ fields, onSearch }) {
   const submit = e => { e.preventDefault(); onSearch(field ? { field, q, from, to } : {}); };
   return (
     <form onSubmit={submit} className="sev-search no-print flex flex-wrap items-center gap-x-6 gap-y-3 my-6 pl-[4%]">
-      <span className="font-bold">Search By:</span>
-      <select aria-label="Search by" value={field} onChange={e => { setField(e.target.value); setQ(''); }}>
-        <option value="">ALL</option>
-        {fields.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
-      </select>
+      <label className="flex items-center gap-x-6 font-bold">Search By:
+        <select value={field} onChange={e => { setField(e.target.value); setQ(''); }}>
+          <option value="">ALL</option>
+          {fields.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
+        </select></label>
       {f?.kind === 'date' && <>
-        <label className="flex items-center gap-2 text-base font-bold">From:<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
+        <label className="flex items-center gap-2 text-base font-bold max-md:col-start-1">From:<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label>
         <label className="flex items-center gap-2 text-base font-bold">To:<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label>
       </>}
       {f?.kind === 'select' && (
