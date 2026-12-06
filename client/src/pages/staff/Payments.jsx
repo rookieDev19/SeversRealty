@@ -15,6 +15,7 @@ function PayMonthly({ ownerId, onClose }) {
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
   const o = state.data?.owner;
+  const { user } = useAuth();
   const items = o ? o.schedule.filter(i => i.status === 'due').slice(0, count) : [];
   const amount = items.reduce((a, i) => a + i.amount, 0);
   const penalty = items.reduce((a, i) => a + (isLate(i) ? Math.round(i.amount * 0.03) : 0), 0);
@@ -42,6 +43,7 @@ function PayMonthly({ ownerId, onClose }) {
           <p><b>Penalty (3% if late):</b> {peso(penalty)}</p>
           <p className="text-lg"><b>Total Due:</b> {peso(amount + penalty)}</p>
           <Field label="Payment Received (₱):"><PesoInput required value={received} onChange={setReceived} autoFocus /></Field>
+          <p><b>Received By:</b> {fullName(user)}, Accounting Officer</p>
           <ErrorText>{err}</ErrorText>
           <div className="flex gap-2"><Btn type="submit">Pay</Btn><Btn color="grey" onClick={onClose}>Cancel</Btn></div>
         </form>)}

@@ -27,6 +27,7 @@ export function PayReservation({ app, onClose }) {
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
   const due = app.house.model.reservationFee;
+  const { user } = useAuth();
   const pay = async e => {
     e.preventDefault();
     if (toCentavos(received) < due) return setErr('INSUFFICIENT AMOUNT!');
@@ -43,6 +44,7 @@ export function PayReservation({ app, onClose }) {
         <p><b>Unit:</b> {app.house.model.name} {app.house.code}</p>
         <p className="text-lg"><b>Amount Due:</b> {peso(due)}</p>
         <Field label="Amount Received (₱):"><PesoInput required value={received} onChange={setReceived} autoFocus /></Field>
+        <p><b>Received By:</b> {fullName(user)}, Accounting Officer</p>
         <ErrorText>{err}</ErrorText>
         <div className="flex gap-2"><Btn type="submit">Pay</Btn><Btn color="grey" onClick={onClose}>Cancel</Btn></div>
       </form>
