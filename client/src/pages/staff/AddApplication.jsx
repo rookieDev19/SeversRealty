@@ -16,7 +16,7 @@ export const TERMS = [
   'Personal information submitted by buyers will be handled according to Philippine Data Privacy laws.',
   'By signing the reservation documents and paying the reservation fee, the buyer agrees to these terms and conditions.',
 ];
-const REQS = [['govId', 'Gov. ID'], ['birthCert', 'Birth Cert.'], ['marriageCert', 'Marriage Cert. (if married)'],
+export const REQS = [['govId', 'Gov. ID'], ['birthCert', 'Birth Cert.'], ['marriageCert', 'Marriage Cert. (if married)'],
   ['certEmployment', 'Cert. of Employment'], ['payslips', '3 Months Payslips'], ['proofBilling', 'Proof of Billing']];
 export const EMPLOYMENT = [['employmentStatus', 'Employment Status:', ['', 'Employed', 'Self-Employed', 'Unemployed']],
   ['occupation', 'Occupation:'], ['employer', 'Employer/Organization:'], ['monthlyIncome', 'Monthly Income (₱):', 'number']];
@@ -130,6 +130,16 @@ export function ChooseHouse({ picked, onPick }) {
   );
 }
 
+// One file field per requirement; used by new applications and assumptions.
+export function RequirementInputs({ needed, files, setFiles }) {
+  return needed.map(([k, label]) => (
+    <Field key={k} label={`${label}:`}>
+      <input type="file" required={!files[k]} accept="image/jpeg,image/png,application/pdf" onChange={e => setFiles({ ...files, [k]: e.target.files[0] })} />
+      {files[k] && <span className="text-xs text-green-700">{files[k].name}</span>}
+    </Field>
+  ));
+}
+
 const STEPS = ['Verify Email', 'Application Form', 'Requirements', 'Choose Home Unit', 'Terms & Submit'];
 
 export default function AddApplication() {
@@ -197,12 +207,7 @@ export default function AddApplication() {
       {step === 2 && (
         <form onSubmit={next} className="grid gap-3 max-w-xl">
           <p className="text-sm">JPG, PNG or PDF, up to 5 MB each.</p>
-          {needed.map(([k, label]) => (
-            <Field key={k} label={`${label}:`}>
-              <input type="file" required={!files[k]} accept="image/jpeg,image/png,application/pdf" onChange={e => setFiles({ ...files, [k]: e.target.files[0] })} />
-              {files[k] && <span className="text-xs text-green-700">{files[k].name}</span>}
-            </Field>
-          ))}
+          <RequirementInputs needed={needed} files={files} setFiles={setFiles} />
           <div className="flex gap-2"><Btn color="grey" onClick={() => setStep(1)}>Back</Btn><Btn type="submit">Next</Btn></div>
         </form>
       )}

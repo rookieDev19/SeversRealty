@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { BuyerStep, EMPLOYMENT, TakePhoto } from './AddApplication.jsx';
+import { BuyerStep, EMPLOYMENT, REQS, RequirementInputs, TakePhoto } from './AddApplication.jsx';
 import { PersonInputs, PERSON_FIELDS } from '../Account.jsx';
 import { Btn, DemoBox, ErrorText, Field, ListTitle, PesoInput, Table, fullName, longDate, peso, toCentavos, unitLabel, useConfirm } from '../../ui.jsx';
 
@@ -54,6 +54,7 @@ export default function Assume() {
   const [method, setMethod] = useState('Cash');
   const [photo, setPhoto] = useState(null);
   const [signed, setSigned] = useState(null);
+  const [files, setFiles] = useState({});
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
   const [confirmEl, ask] = useConfirm();
@@ -63,6 +64,8 @@ export default function Assume() {
     try { setMatches((await api(`/owners?field=ownerId&q=${encodeURIComponent(ownerQ)}`)).owners.filter(o => o.accountState === 'Active')); } catch (x) { setErr(x.message); }
   };
   const buyerName = buyer?.existingUser ? fullName(buyer.existingUser) : fullName(form);
+  const married = (buyer?.existingUser?.maritalStatus ?? form.maritalStatus) === 'Married';
+  const needed = REQS.filter(([k]) => k !== 'marriageCert' || married);
   const submit = async e => {
     e.preventDefault();
     if (!signed) return setErr('Attach a photo of the signed assumption agreement.');
@@ -73,6 +76,7 @@ export default function Assume() {
         transferFee: toCentavos(fee), received: toCentavos(received), paymentMethod: method }).forEach(([k, v]) => v != null && fd.append(k, v));
       if (photo) fd.append('photo', photo);
       if (signed) fd.append('agreement', signed);
+      needed.forEach(([k]) => fd.append(k, files[k]));
       setResult(await api('/applications/assume', { method: 'POST', form: fd }));
       setErr('');
     } catch (x) { setErr(x.message); }
@@ -125,6 +129,8 @@ export default function Assume() {
             <TakePhoto onPhoto={setPhoto} />
             {photo && <img src={URL.createObjectURL(photo)} alt="Assuming buyer" className="h-24 w-24 object-cover border" />}
           </div>
+          <h3 className="font-bold">REQUIREMENTS <span className="font-normal text-sm">(JPG, PNG or PDF, up to 5 MB each)</span></h3>
+          <div className="grid md:grid-cols-2 gap-3"><RequirementInputs needed={needed} files={files} setFiles={setFiles} /></div>
           <div className="grid md:grid-cols-3 gap-3">
             <Field label="Transfer Fee (₱):"><PesoInput required value={fee} onChange={setFee} /></Field>
             <Field label="Amount Received (₱):"><PesoInput required value={received} onChange={setReceived} /></Field>

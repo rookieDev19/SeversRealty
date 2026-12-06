@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, teardown, makeUser, agentFor } from './helpers.js';
-import { makeHouse, otpToken, approvedOwner, PNG } from './fixtures.js';
+import { makeHouse, otpToken, approvedOwner, PNG, REQS } from './fixtures.js';
 import { Owner } from '../src/models.js';
 
 let liaison, accounting, manager, n = 0;
@@ -105,8 +105,15 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   const unsigned = await liaison.post('/api/applications/assume').send(body);
   assert.equal(unsigned.status, 400);
   assert.equal((await Owner.findById(id)).accountState, 'Active');
-  const r = await liaison.post('/api/applications/assume').field('ownerId', id).field('otpToken', token).field('transferFee', '50000')
-    .field('received', '50000').field('form', JSON.stringify(body.form)).attach('agreement', PNG, { filename: 'signed.png', contentType: 'image/png' });
+  const signedForm = (files = REQS) => files.reduce((r, f) => r.attach(f, PNG, { filename: `${f}.png`, contentType: 'image/png' }),
+    liaison.post('/api/applications/assume').field('ownerId', id).field('otpToken', token).field('transferFee', '50000')
+      .field('received', '50000').field('form', JSON.stringify(body.form)).attach('agreement', PNG, { filename: 'signed.png', contentType: 'image/png' }));
+  // The assuming buyer's requirements are required too; a missing one changes nothing.
+  const noPayslips = await signedForm(REQS.filter(f => f !== 'payslips'));
+  assert.equal(noPayslips.status, 400);
+  assert.match(noPayslips.body.error, /payslips/);
+  assert.equal((await Owner.findById(id)).accountState, 'Active');
+  const r = await signedForm();
   assert.equal(r.status, 201);
   const fresh = await Owner.findById(r.body.owner._id);
   assert.equal(fresh.ownershipType, 'Assumed');
@@ -116,6 +123,8 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   assert.equal((await Owner.findById(id)).accountState, 'Inactive');
   assert.equal(r.body.payment.type, 'Transfer Fee');
   assert.equal(r.body.payment.remarks, 'Assumption Confirmed');
+  assert.deepEqual(fresh.requirements.map(x => x.type), REQS);
+  assert.equal((await manager.get(`/api/applications/files/${fresh.requirements[0].file}`)).status, 200);
   const again = await liaison.post('/api/applications/assume').send({ ...body, otpToken: await otpToken(liaison, 'assume2@t.l') });
   assert.equal(again.status, 409);
   assert.equal((await pay(id, 1, INSTALLMENT)).status, 409);
@@ -125,6 +134,9 @@ test('assume: new owner holds remaining due items, old owner Inactive, transfer 
   const withPhoto = await liaison.post('/api/applications/assume').field('ownerId', id2).field('otpToken', await otpToken(liaison, 'assume3@t.l'))
     .field('transferFee', '50000').field('received', '50000').field('form', JSON.stringify({ firstName: 'Rukia', lastName: 'Kuchiki' }))
     .attach('photo', PNG, { filename: 'me.png', contentType: 'image/png' })
+    .attach('govId', PNG, { filename: 'g.png', contentType: 'image/png' }).attach('birthCert', PNG, { filename: 'b.png', contentType: 'image/png' })
+    .attach('certEmployment', PNG, { filename: 'c.png', contentType: 'image/png' }).attach('payslips', PNG, { filename: 'p.png', contentType: 'image/png' })
+    .attach('proofBilling', PNG, { filename: 'pb.png', contentType: 'image/png' })
     .attach('agreement', PNG, { filename: 'signed.png', contentType: 'image/png' });
   assert.equal(withPhoto.status, 201);
   assert.ok(withPhoto.body.owner.photo);

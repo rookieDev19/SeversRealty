@@ -166,7 +166,9 @@ applicationsRouter.post('/:id/reservation-payment', requireRole('accounting'), a
 
 // --- Assumption of a unit (liaison) ------------------------------------------
 // JSON, or multipart with the buyer's photo and the signed agreement (the form then arrives as a JSON string).
-applicationsRouter.post('/assume', liaison, requirements.fields([{ name: 'photo', maxCount: 1 }, { name: 'agreement', maxCount: 1 }]), verifyMagic, async (req, res) => {
+const assumeFiles = requirements.fields([{ name: 'photo', maxCount: 1 }, { name: 'agreement', maxCount: 1 }, ...REQUIREMENTS.map(name => ({ name, maxCount: 1 }))]);
+
+applicationsRouter.post('/assume', liaison, assumeFiles, verifyMagic, async (req, res) => {
   if (typeof req.body.form === 'string') {
     try { req.body.form = JSON.parse(req.body.form); } catch { throw httpError(400, 'The assumption form is not valid.'); }
   }
@@ -179,6 +181,10 @@ applicationsRouter.post('/assume', liaison, requirements.fields([{ name: 'photo'
   if (!(received >= fee)) throw httpError(400, 'INSUFFICIENT AMOUNT!');
   if (!req.files?.agreement) throw httpError(400, 'Attach a photo of the signed assumption agreement.');
   const buyer = await resolveClient(req.body);
+  const married = (buyer.user?.maritalStatus ?? req.body.form?.maritalStatus) === 'Married';
+  const needed = REQUIREMENTS.filter(r => r !== 'marriageCert' || married);
+  const missing = needed.filter(r => !req.files?.[r]);
+  if (missing.length) throw httpError(400, `Please upload all requirements (missing: ${missing.join(', ')}).`);
   if (buyer.user?._id.equals(old.client)) throw httpError(400, 'The assuming buyer must be a different person.');
   if (!await Owner.findOneAndUpdate({ _id: old._id, accountState: 'Active' }, { accountState: 'Inactive' }))
     throw httpError(409, 'This homeowner account is not active.');
@@ -189,7 +195,8 @@ applicationsRouter.post('/assume', liaison, requirements.fields([{ name: 'photo'
     created = !buyer.user && user;
     const owner = await createOwner({ client: user._id, house: old.house._id, model: old.house.model,
       schedule: remaining.map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, status: 'due' })),
-      extra: { ownershipType: 'Assumed', assumedFrom: old._id, transferFee: fee, approvedBy: req.user._id, photo: req.files?.photo?.[0]?.filename, agreement: req.files?.agreement?.[0]?.filename, price: old.price, reservationFee: old.reservationFee,
+      extra: { ownershipType: 'Assumed', assumedFrom: old._id, transferFee: fee, approvedBy: req.user._id, photo: req.files?.photo?.[0]?.filename, agreement: req.files?.agreement?.[0]?.filename,
+        requirements: needed.map(type => ({ type, file: req.files[type][0].filename })), price: old.price, reservationFee: old.reservationFee,
         frequency: old.frequency, yearsToPay: old.yearsToPay } });
     const payment = await issueReceipt({ type: 'Transfer Fee', amount: fee, received, client: user._id, owner: owner._id,
       receivedBy: req.user._id, remarks: 'Assumption Confirmed', method: req.body.paymentMethod || 'Cash' });
@@ -224,7 +231,7 @@ applicationsRouter.get('/', requireRole(), async (req, res) => {
 applicationsRouter.get('/files/:file', requireRole(), async (req, res) => {
   const file = path.basename(req.params.file);
   const app = await Application.exists({ ...ownRows(req), $or: [{ 'requirements.file': file }, { photo: file }] })
-    || await Owner.exists({ ...ownRows(req), $or: [{ photo: file }, { agreement: file }] });
+    || await Owner.exists({ ...ownRows(req), $or: [{ photo: file }, { agreement: file }, { 'requirements.file': file }] });
   if (!app) throw httpError(404, 'Not found');
   await sendFile('req', file, res);
 });

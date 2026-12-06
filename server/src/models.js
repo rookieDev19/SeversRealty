@@ -123,6 +123,7 @@ export const Owner = model('Owner', new Schema({
   approvedBy: ref('User'), // the liaison who approved an assumption
   photo: String, // assuming buyer's photo; original owners show their application's
   agreement: String, // photo of the signed assumption agreement
+  requirements: [{ type: { type: String, enum: REQUIREMENTS }, file: String }], // assuming buyer's, as on the deck
 }, { timestamps: true }));
 
 export const Payment = model('Payment', new Schema({

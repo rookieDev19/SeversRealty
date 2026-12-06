@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../api.js';
 import { UnitFacts } from '../public/UnitDetails.jsx';
 import { Agreement } from './Assume.jsx';
+import { REQS } from './AddApplication.jsx';
 import { ADDR, Actions, Btn, Carousel, Fact, Loading, Modal, Photo, StatusText, Table, ageOf, date, fullName, longDate, peso, unitLabel } from '../../ui.jsx';
 
 const ordinal = d => `${d}${['th', 'st', 'nd', 'rd'][d % 10 > 3 || [11, 12, 13].includes(d % 100) ? 0 : d % 10]}`;
@@ -107,6 +108,11 @@ export default function OwnerView({ id, onClose }) {
           <Fact label="Unit Name:">{m.name} {m.unitType}</Fact><Fact label="Original Owner:">{fullName(o.assumedFrom.client)}</Fact>
           <Fact label="Price:">{peso(o.price)}</Fact><Fact label="Years to Pay:">{o.yearsToPay}</Fact>
         </div>
+        {/* The assuming buyer's requirements; assumptions made before they were collected have none. */}
+        {o.requirements?.length > 0 && <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 my-4 text-center">
+          {REQS.map(([k, label]) => { const r = o.requirements.find(x => x.type === k); return r && <div key={k}><div className="font-bold text-sm">{label}:</div>
+            <a href={`/api/applications/files/${r.file}`} target="_blank" rel="noreferrer"><Btn>View</Btn></a></div>; })}
+        </div>}
         <h4 className="text-center font-bold mt-4">ASSUMPTION AGREEMENT</h4>
         {/* The photo of the signed copy, as on the deck; assumptions made before it was collected show the agreement's text. */}
         {o.agreement ? <div className="max-h-96 overflow-auto w-fit max-w-full mx-auto border border-gray-400 bg-white">
