@@ -84,10 +84,16 @@ export default function Applications() {
       {open && <ApplicationView id={open} onClose={() => { setOpen(null); state.reload(); }} />}
       {paying && <PayReservation app={paying} onClose={() => { setPaying(null); setSel(null); state.reload(); }} />}
       <Modal open={adding} onClose={() => setAdding(false)} title="Sever's says">
-        <div className="flex justify-center gap-3">
-          <Btn onClick={() => navigate('/applications-new')}>New</Btn>
-          <Btn onClick={() => navigate('/assume')}>Assume</Btn>
-          <Btn onClick={() => setAdding(false)}>Close</Btn>
+        {/* The two choices are the call to action; Close sits apart at the bottom, muted. */}
+        <p className="text-center mb-4">What kind of application?</p>
+        <div className="grid grid-cols-2 gap-3 min-w-[min(22rem,80vw)]">
+          <div className="grid gap-1 text-center"><Btn className="py-3 text-base" onClick={() => navigate('/applications-new')}>New</Btn>
+            <span className="text-xs text-gray-600">A buyer reserves an available house</span></div>
+          <div className="grid gap-1 text-center"><Btn color="navy" className="py-3 text-base" onClick={() => navigate('/assume')}>Assume</Btn>
+            <span className="text-xs text-gray-600">A buyer takes over an owner's house</span></div>
+        </div>
+        <div className="flex justify-center border-t border-gray-300 mt-5 pt-3">
+          <Btn color="grey" onClick={() => setAdding(false)}>Close</Btn>
         </div>
       </Modal>
     </div>
